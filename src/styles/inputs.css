@@ -132,7 +132,7 @@ input[type="radio"] {
         margin: 0;
         inline-size: 20px;
         block-size: 20px;
-        border: 1.5px solid var(--char-600);
+        border: 1.5px solid var(--smoke-300);
         background: var(--char-700);
         display: inline-grid;
         place-content: center;
