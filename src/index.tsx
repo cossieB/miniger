@@ -9,7 +9,6 @@ import Inaccessible from "./routes/Inaccessible";
 import { Home } from "./routes/Home";
 import { Costars } from "./routes/Costars";
 import { Search } from "./routes/Search";
-import { search } from "./repositories/search";
 import { Thumbnails } from "./routes/Thumbs";
 import Transcode from "./routes/Transcode";
 import { getId } from "./utils/getIdFromParam";
@@ -26,6 +25,7 @@ import { getTags } from "./features/tags/api";
 import { Settings } from "./layouts/secondary-windows/Settings";
 import { DownloadFfmpeg } from "./layouts/secondary-windows/DownloadFfmpeg";
 import { TMDB } from "./layouts/secondary-windows/TMDB";
+import { decodeFilmFilters } from "./features/movies/utils/searchParamsUtils";
 
 render(() => (
     <Router  >
@@ -64,7 +64,10 @@ render(() => (
                 />
                 <Route
                     path="/search"
-                    component={(props: RouteSectionProps) => <Movies fetcher={() => search()} />}
+                    component={(props: RouteSectionProps) => {
+                        const filters = decodeFilmFilters(new URLSearchParams(props.location.search))
+                        return <Movies fetcher={() => getFilms(filters)} />
+                    }}
                 />
             </Route>
             <Route path="/actors" >

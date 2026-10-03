@@ -10,6 +10,7 @@ import styles from "./Search.module.css";
 import { withViewTransition } from "~/utils/withViewTransition";
 import { getTags } from "~/features/tags/api";
 import { getStudios } from "~/features/studios/api";
+import { encodeFilmFilters } from "~/features/movies/utils/searchParamsUtils";
 
 const [filters, setFilters] = createStore({
     actors: [] as TActor[],
@@ -33,11 +34,14 @@ export function Search(props: { children?: JSXElement }) {
     const tags = createAsync(() => getTags(), { initialValue: [] })
     const studios = createAsync(() => getStudios(), { initialValue: [] })
     function handleClick() {
-        sessionStorage.setItem("filters", JSON.stringify({
-            ...filters,
-            tags: Array.from(filters.tags)
-        }))
-        navigate("/movies/search")
+        const search = encodeFilmFilters({
+            actorIds: filters.actors.map(a => a.actorId),
+            afterDate: filters.afterDate ? filters.afterDate : null,
+            beforeDate: filters.beforeDate ? filters.beforeDate : null,
+            studioId: filters.studio.studioId,
+            tags: [...filters.tags]
+        })
+        navigate("/movies/search?" + search.toString())
     }
 
     return (
@@ -117,8 +121,6 @@ export function Search(props: { children?: JSXElement }) {
                     />
                 </label>
             </div>
-
-
 
             <Show when={state.showActors}>
                 <ActorSelector

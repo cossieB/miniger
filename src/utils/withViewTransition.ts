@@ -6,6 +6,5 @@ export function withViewTransition(stateUpdate: () => void | Promise<void>) {
         return 
     }
 
-
     return document.startViewTransition(stateUpdate);
 }
