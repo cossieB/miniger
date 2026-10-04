@@ -119,7 +119,7 @@ export default function Inaccessible() {
                 </table.AppTable>
             </div>
             <Show when={contextMenu.isOpen}>
-                <ContextMenu pos={contextMenu} close={() => setContextMenu('isOpen', false)} >
+                <ContextMenu isOpen={contextMenu.isOpen} pos={contextMenu} close={() => setContextMenu('isOpen', false)} >
                     <ContextMenu.Item
                         onClick={handleDelete}
                         icon={<Trash2Icon />}

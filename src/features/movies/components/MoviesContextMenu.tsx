@@ -62,7 +62,7 @@ export default function MoviesContextMenu(props: P) {
 
     return (
         <Suspense>
-            <ContextMenu close={props.contextMenu.close} pos={{ x: props.contextMenu.x, y: props.contextMenu.y }} >
+            <ContextMenu isOpen={props.contextMenu.isOpen} close={props.contextMenu.close} pos={{ x: props.contextMenu.x, y: props.contextMenu.y }} >
                 <ContextMenu.Item
                     onClick={() => {
                         let rowId: string

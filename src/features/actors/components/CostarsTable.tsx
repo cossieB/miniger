@@ -112,7 +112,7 @@ export function CostarsTable(props: Props) {
                 </table.AppTable>
             </div>
             <Show when={contextMenu.isOpen}>
-                <ContextMenu pos={contextMenu} close={contextMenu.close} >
+                <ContextMenu isOpen={contextMenu.isOpen} pos={contextMenu} close={contextMenu.close} >
                     <ContextMenu.Link
                         icon={<FilmIcon />}
                         href={`/movies/actors/${enc({ id: contextMenu.data.actorAid, display: contextMenu.data.actorA })}`}

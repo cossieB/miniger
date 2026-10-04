@@ -1,4 +1,4 @@
-import { type JSX, createContext, onMount } from "solid-js"
+import { type JSX, createContext, onCleanup, onMount } from "solid-js"
 import clickOutside from "../../lib/clickOutside"
 import { Portal } from "solid-js/web"
 import { ContextSubMenu } from "./ContextSubMenu"
@@ -10,6 +10,7 @@ import { ContextMenuDivider } from "./ContextMenuDivider"
 false && clickOutside
 
 export type Props = {
+    isOpen: boolean
     close: () => void
     children: JSX.Element
     pos: {
@@ -35,7 +36,12 @@ export function ContextMenu(props: Props) {
         y: props.pos.y,
         width: 0
     })
-
+    onCleanup(() => {
+        document.body.classList.remove("no-scroll");
+    });
+    onMount(() => {
+        if (props.isOpen) document.body.classList.add("no-scroll")
+    })
     onMount(() => {
         const rect = ref.getBoundingClientRect();
           

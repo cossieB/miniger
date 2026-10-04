@@ -75,6 +75,11 @@
         font-family: var(--font-body);
         line-height: 1.5;
         transition: background 0.2s ease;
+
+        &.no-scroll .scrollable {
+            overflow-y: hidden !important;
+            overflow-x: hidden !important;
+        }
     }
 
     input {

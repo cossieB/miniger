@@ -120,7 +120,7 @@ export function StudiosTable() {
                 </table.AppTable>
             </div>
             <Show when={contextMenu.isOpen}>
-                <ContextMenu pos={contextMenu} close={contextMenu.close} >
+                <ContextMenu isOpen={contextMenu.isOpen} pos={contextMenu} close={contextMenu.close} >
                     <ContextMenu.Link
                         icon={<FilmIcon />}
                         href={`/movies/studios/${enc({ display: contextMenu.data.name, id: contextMenu.data.studioId })}`}

@@ -79,7 +79,7 @@ export function TagsTable() {
                 </table.AppTable>
             </div>
             <Show when={contextMenu.isOpen}>
-                <ContextMenu pos={contextMenu} close={contextMenu.close} >
+                <ContextMenu isOpen={contextMenu.isOpen} pos={contextMenu} close={contextMenu.close} >
                     <ContextMenu.Link
                         href={`/movies/tags/${contextMenu.data.tag}`}
                         icon={<FilmIcon />}

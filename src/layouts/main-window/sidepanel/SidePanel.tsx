@@ -27,7 +27,7 @@ export function SidePanel() {
 
     return (
         <section
-            class={`${styles.sidepanel} droppable scrollable`}
+            class={`${styles.sidepanel} droppable`}
             style={{
                 width: state.sidePanel.width + "px",
                 height: (state.windowDimensions.height - TOP_BAR_HEIGHT - BOTTOM_BAR_HEIGHT) + "px"
@@ -77,7 +77,7 @@ export function SidePanel() {
             }}
         >
             <ul
-                class="droppable"
+                class="droppable scrollable"
             >
                 <Index each={state.sidePanel.list}>
                     {(data, i) =>

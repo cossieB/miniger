@@ -67,6 +67,7 @@ export function ContextSubMenu(props: Props) {
             <span style={{ "margin-left": "auto" }}><ChevronRightIcon /></span>
             <Show when={showMenu()}>
                 <Menu
+                    isOpen={showMenu()}
                     pos={{ x: x(), y: y() }}
                     close={() => setShowMenu(false)}
                     ref={setSubmenu}
