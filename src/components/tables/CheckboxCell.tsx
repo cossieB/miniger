@@ -39,6 +39,7 @@ export function CheckboxCell(props: Props) {
     return (
         <div
             class={styles.cellWrapper}
+            classList={{[styles.loading]: loading()}}            
             style={{
                 width: `${cell.column.getSize()}px`,
                 height: `${TABLE_CELL_HEIGHT}px`

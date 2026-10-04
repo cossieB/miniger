@@ -6,6 +6,7 @@ import type { Studio } from "~/kysely/schema";
 import type { MovieData } from "~/types";
 import { secondsToTime } from "~/utils/conversions";
 import { createAppColumnHelper } from "~/utils/createTable";
+import { getFilm, getFilms } from "../../api";
 
 const columnHelper = createAppColumnHelper<MovieData[number]>();
 
@@ -20,7 +21,7 @@ export const columns = columnHelper.columns([
                     props.table.options.meta!.updateFilm!({
                         title: val,
                         filmId: props.row.original.filmId
-                    }, [])
+                    })
                 }}
             />
         )
@@ -28,17 +29,19 @@ export const columns = columnHelper.columns([
     columnHelper.accessor("studioName", {
         header: "Studio",
         size: 100,
-        sortFn: "text",
+        sortFn: "basic",
+        sortDescFirst: false,
+        sortUndefined: "last",
         cell: (props) => (
             <props.cell.AsyncSelectCell
                 getOptions={getStudios}
                 initialValue={props.row.original.studioId ?? undefined}
                 onUpdate={async val => {
-                    const newStudioId = Number(val) || null
+                    const newStudioId = Number(val) || null; 
                     await props.table.options.meta!.updateFilm!({
                         studioId: newStudioId,
                         filmId: props.row.original.filmId
-                    }, []);
+                    });
                 }}
                 //@ts-expect-error
                 normalize={(studio: Studio) => ({
@@ -57,7 +60,7 @@ export const columns = columnHelper.columns([
                     await props.table.options.meta!.updateFilm!({
                         actorIds: actors.map(actor => actor.actorId),
                         filmId: props.row.original.filmId
-                    }, [])
+                    })
                 }}
             />
         )
@@ -73,7 +76,7 @@ export const columns = columnHelper.columns([
                     props.table.options.meta?.updateFilm!({
                         filmId: props.cell.row.original.filmId,
                         tags
-                    }, [getTags.key])
+                    }, [getTags.key, getFilms.key, getFilm.keyFor(props.row.original.filmId)])
                 }} />
             );
         },
@@ -81,7 +84,9 @@ export const columns = columnHelper.columns([
     columnHelper.accessor("releaseDate", {
         header: "Released",
         size: 150,
-        sortFn: "text",
+        sortFn: "datetime",
+        sortUndefined: "last",
+        sortDescFirst: true,
         cell: (props) => (
             <props.cell.TextCell
                 type="date"
@@ -89,7 +94,7 @@ export const columns = columnHelper.columns([
                     await props.table.options.meta!.updateFilm!({
                         releaseDate: val || null,
                         filmId: props.row.original.filmId
-                    }, [])
+                    })
                 }}
             />
         ),

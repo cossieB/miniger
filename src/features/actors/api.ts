@@ -26,7 +26,7 @@ export const editActor = action(async (a: OptionalExcept<TActor, 'actorId'>, rev
     const { actorId, ...rest } = a
     if (Object.keys(rest).length === 0) return;
     try {
-        const a = await actorRepo.updateActor(rest, actorId as any as number)
+        const a = await actorRepo.updateActor(rest, actorId)
         return json(a, { revalidate })
     }
     catch (error) {

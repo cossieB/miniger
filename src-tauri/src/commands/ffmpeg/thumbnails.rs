@@ -89,7 +89,7 @@ async fn try_extract_frame(
             .args(["-ss", timestamp])
             .input(&src)
             .args(["-an", "-vf", "scale=1280:-1", "-vframes", "1"])
-            .output(out_path.to_string_lossy());
+            .output(&out_path);
 
         let mut child = cmd
             .spawn()

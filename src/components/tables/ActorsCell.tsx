@@ -1,5 +1,5 @@
 import { LoaderIcon } from "lucide-solid";
-import { createSignal, For, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { TABLE_CELL_HEIGHT } from "~/constants";
 import type { TActor } from "~/datatypes";
 import { useCellContext } from "~/utils/createTable";
@@ -16,7 +16,7 @@ export function ActorsCell(props: Props) {
     const cell = useCellContext<TActor[]>();
     const [edit, setEdit] = createSignal(false);
     const [loading, setLoading] = createSignal(false);
-    const [oldValue, setOldValue] = createSignal(cell.getValue())
+    const [value, setValue] = createSignal(cell.getValue())
     const [showTooltip, setShowtooltip] = createSignal(false)
     let timer = -1
     onCleanup(() => clearTimeout(timer))
@@ -24,7 +24,6 @@ export function ActorsCell(props: Props) {
         try {
             setLoading(true)
             await props.onUpdate(actors)
-            setOldValue(actors)
         } catch (error) {
 
         }
@@ -32,11 +31,15 @@ export function ActorsCell(props: Props) {
             setLoading(false)
         }
     }
+    createEffect(() => setValue(cell.getValue()))
     const anchorName = "--cast-cell" + cell.id
     return (
         <div
             class={styles.cellWrapper}
-            classList={{ [styles.overflowHidden]: !edit() }}
+            classList={{ 
+                [styles.overflowHidden]: !edit(),
+                [styles.loading]: loading()
+            }}
             style={{
                 width: `${cell.column.getSize()}px`,
                 height: `${TABLE_CELL_HEIGHT}px`,
@@ -63,16 +66,16 @@ export function ActorsCell(props: Props) {
                         title="Double click to edit"
                     >
                         <div class={styles.tagContainer}>
-                            <For each={oldValue().slice(0, 3)}>
+                            <For each={value().slice(0, 3)}>
                                 {actor => (
                                     <span class={styles.tagPill}>
                                         {actor.name}
                                     </span>
                                 )}
                             </For>
-                            <Show when={oldValue().length > 3}>
+                            <Show when={value().length > 3}>
                                 <span class={styles.tagPill}>
-                                    +{oldValue().length - 3}
+                                    +{value().length - 3}
                                 </span>
                             </Show>
                         </div>
@@ -85,8 +88,9 @@ export function ActorsCell(props: Props) {
                 <ActorSelector
                     allowAddActor
                     close={() => { setEdit(false) }}
-                    initialActors={oldValue()}
+                    initialActors={value()}
                     handleSubmit={async actors => {
+                        setValue(actors)
                         await save(actors)
                         setEdit(false)
                     }}
@@ -94,7 +98,7 @@ export function ActorsCell(props: Props) {
             </Show>
             <Show when={showTooltip()}>
                 <Portal>
-                    <Tooltip anchorName={anchorName} actors={oldValue()} />
+                    <Tooltip anchorName={anchorName} actors={value()} />
                 </Portal>
             </Show>
         </div>

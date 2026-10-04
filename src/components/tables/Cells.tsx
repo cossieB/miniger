@@ -2,6 +2,7 @@ import { createEffect, createSignal, Show, type ComponentProps, splitProps, type
 import { TABLE_CELL_HEIGHT } from "~/constants"
 import { useCellContext } from "~/utils/createTable"
 import styles from "./Cells.module.css"
+import { state } from "~/state"
 
 type Props = {
     onUpdate: (val: string) => Promise<void>
@@ -13,7 +14,6 @@ export function TextCell(props: Props) {
     const cell = useCellContext<string>()
     const [edit, setEdit] = createSignal(false)
     const [loading, setLoading] = createSignal(false)
-    const [startingVal, setStartingVal] = createSignal(cell.getValue()) //local state to prevent table resorting on update
     const [value, setValue] = createSignal(cell.getValue())
     let inputRef!: HTMLInputElement
     let isCancelled = false
@@ -25,21 +25,21 @@ export function TextCell(props: Props) {
             inputRef.select()
         }
     })
-
+    createEffect(() => setValue(cell.getValue()))
     const handleSave = async () => {
         if (isCancelled || loading()) return
-
+        const oldVal = cell.getValue()
         const newValue = inputRef.value
 
-        if (newValue == startingVal()) return
+        if (newValue == oldVal) return
         try {
             setLoading(true)
             await local.onUpdate(newValue)
-            setStartingVal(newValue)
         }
         catch (error) {
-            console.error("Failed to commit cell update:", error)
-            setValue(startingVal())
+            console.error(error)
+            state.status.setStatus(String(error))
+            setValue(oldVal)
         }
         finally {
             setLoading(false)
@@ -50,6 +50,7 @@ export function TextCell(props: Props) {
     return (
         <div
             class={styles.cellWrapper}
+            classList={{[styles.loading]: loading()}}
             style={{
                 width: `${cell.column.getSize()}px`,
                 height: `${TABLE_CELL_HEIGHT}px`
@@ -82,7 +83,6 @@ export function TextCell(props: Props) {
                         }
                         if (e.key === "Escape") {
                             isCancelled = true
-                            setValue(startingVal())
                             setEdit(false)
                         }
                     }}

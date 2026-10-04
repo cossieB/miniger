@@ -22,7 +22,6 @@ export function SelectCell(props: SelectCellProps) {
     const cell = useCellContext<string>();
     const [edit, setEdit] = createSignal(false);
     const [loading, setLoading] = createSignal(false);
-    const [startingVal, setStartingVal] = createSignal(String(props.initialValue ?? "")) //local state to prevent table resorting on update
     const [value, setValue] = createSignal(String(props.initialValue ?? ""))
 
     let selectRef!: HTMLSelectElement;
@@ -38,6 +37,8 @@ export function SelectCell(props: SelectCellProps) {
         return normalizedOptions().find(opt => String(opt.value) === value())?.label;
     });
     
+    createEffect(() => setValue(String(props.initialValue ?? "")))
+
     createEffect(() => {
         if (edit()) {
             isCancelled = false;
@@ -50,15 +51,14 @@ export function SelectCell(props: SelectCellProps) {
 
         const newValue = selectRef.value;
 
-        if (newValue === startingVal()) return
+        if (newValue === value()) return
         try {
             setLoading(true);
             setValue(newValue)
             await local.onUpdate(newValue);
-            setStartingVal(newValue)
         } 
         catch (error) {
-            setValue(String(startingVal()))
+            setValue(String(value()))
             console.error("Failed to commit select cell update:", error);
         } 
         finally {
@@ -107,11 +107,7 @@ export function SelectCell(props: SelectCellProps) {
                         ref={selectRef}
                         disabled={loading() || selectProps.disabled}
                         class={selectProps.class}
-                        onChange={(e) => {
-                            setValue(e.currentTarget.value)
-                            selectRef.blur();
-                        }}
-                        onBlur={handleSave}
+                        onChange={handleSave}
                         onKeyDown={e => {
                             if (e.key === "Escape") {
                                 isCancelled = true;

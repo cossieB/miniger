@@ -5,6 +5,10 @@
         justify-content: center;
         align-items: center;
         position: relative;
+
+        &.loading {
+            opacity: 0.5;
+        }
     }
     .previewImg {
         height: 100%;

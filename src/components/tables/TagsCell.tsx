@@ -38,6 +38,7 @@ export function TagsCell(props: TagsCellProps) {
     let isCancelled = false;
 
     const [oldValue, setOldValue] = createSignal<string[]>(cell.getValue())
+    createEffect(() => setOldValue(cell.getValue()))
 
     createEffect(() => {
         if (edit()) {
@@ -47,7 +48,7 @@ export function TagsCell(props: TagsCellProps) {
             setTimeout(() => inputRef?.focus(), 0);
         }
     });
-
+    
     const filteredSuggestions = createMemo(() => {
         const query = inputValue().trim().toLowerCase();
         const selected = new Set(draftTags());
@@ -115,7 +116,7 @@ export function TagsCell(props: TagsCellProps) {
             try {
                 setLoading(true);
                 await props.onUpdate(newTags);
-                setOldValue(newTags)
+                setOldValue(draftTags())
             }
             catch (error) {
                 console.error("Failed to commit tags cell update:", error);
@@ -131,7 +132,10 @@ export function TagsCell(props: TagsCellProps) {
     return (
         <div
             class={styles.cellWrapper}
-            classList={{ [styles.overflowHidden]: !edit() }}
+            classList={{ 
+                [styles.overflowHidden]: !edit(),
+                [styles.loading]: loading()
+            }}
             style={{
                 width: `${cell.column.getSize()}px`,
                 height: `${TABLE_CELL_HEIGHT}px`,
