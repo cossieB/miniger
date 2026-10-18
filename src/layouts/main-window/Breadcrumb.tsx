@@ -34,11 +34,12 @@ type P = {
 
 function Crumb(props: P) {
     const segment = deco(props.segment)
-    const display = typeof segment === "string" ? segment : segment.display
+    const display = typeof segment === "string" ? segment : segment.display; 
+    
     return (
         <>
             <li>
-                <A href={props.segments().slice(0, props.i() + 1).map(encodeURI).join("/")} >
+                <A href={props.segments().slice(0, props.i() + 1).join("/")} >
                     {titleCase(display)}
                 </A>
             </li>

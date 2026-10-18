@@ -12,6 +12,9 @@
             outline: 1.5px dashed var(--volt-500);
             background: var(--volt-tint);
         }
+        >ul {
+            scrollbar-gutter: unset;
+        }
     }
 
     .item {

@@ -115,10 +115,6 @@
         &:disabled {
             cursor: not-allowed;
         }
-
-        &:focus-visible {
-            all: unset;
-        }
     }
 
     .dropdown {
@@ -177,7 +173,7 @@
         left: anchor(left);
         position-try: flip-block;
         gap: 0.25rem;
-
+        z-index: 500;
         img,
         span {
             background-color: var(--char-900);
