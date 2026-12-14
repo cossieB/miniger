@@ -17,6 +17,7 @@ export interface Actor {
   name: string;
   nationality: string | null;
   tmdbId: number | null;
+  createdAt: Generated<string>
 }
 
 export interface ActorFilm {

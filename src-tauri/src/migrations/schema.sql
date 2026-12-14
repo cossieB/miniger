@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS actor (
     nationality TEXT,
     gender TEXT,
     image TEXT,
-    tmdb_id INTEGER UNIQUE
+    tmdb_id INTEGER UNIQUE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS studio (

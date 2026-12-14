@@ -64,5 +64,9 @@ export const columns = columnHelper.columns([
         cell: props => <props.cell.LockedCell style={{
             "text-align": "right"
         }} />
+    }),
+    columnHelper.accessor("createdAt", {
+        header: "Created At",
+        cell: props => <props.cell.LockedCell />
     })
 ])
