@@ -13,6 +13,27 @@ export function allActors() {
         .execute()
 }
 
+/**
+ * Actors for one profile's Actors page. Actors are shared between profiles, so this lists the ones
+ * that appear in the profile (with appearances counted inside it) plus actors that aren't in any
+ * film yet, so that a freshly added actor doesn't vanish.
+ */
+export function actorsInProfile(profileId: number) {
+    return db
+        .selectFrom("actor")
+        .leftJoin("actorFilm", "actor.actorId", "actorFilm.actorId")
+        .leftJoin("film", join => join
+            .onRef("film.filmId", "=", "actorFilm.filmId")
+            .on("film.profileId", "=", profileId)
+        )
+        .selectAll("actor")
+        .select(db.fn.count("film.filmId").as("appearances"))
+        .groupBy("actor.actorId")
+        .having(sql<boolean>`COUNT(film.film_id) > 0 OR NOT EXISTS (SELECT 1 FROM actor_film WHERE actor_film.actor_id = actor.actor_id)`)
+        .orderBy(sql`LOWER(actor.name)`)
+        .execute()
+}
+
 export function findById(id: number) {
     return db
         .selectFrom("actor")
@@ -21,7 +42,7 @@ export function findById(id: number) {
         .executeTakeFirstOrThrow()
 }
 
-export function getActorPairings(actorId?: number) {
+export function getActorPairings(profileId: number, actorId?: number) {
     let query = db
         .selectFrom("actorFilm as af1")
         .innerJoin("actorFilm as af2", (join) => {
@@ -32,6 +53,8 @@ export function getActorPairings(actorId?: number) {
                 ? baseJoin.on("af2.actorId", "!=", actorId)
                 : baseJoin.onRef("af2.actorId", ">", "af1.actorId");
         })
+        .innerJoin("film", "film.filmId", "af1.filmId")
+        .where("film.profileId", "=", profileId)
         .innerJoin("actor as a", "af1.actorId", "a.actorId")
         .innerJoin("actor as b", "af2.actorId", "b.actorId")
         .select([

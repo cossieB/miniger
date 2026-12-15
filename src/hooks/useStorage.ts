@@ -3,18 +3,23 @@ import { readTextFile, BaseDirectory } from "@tauri-apps/plugin-fs"
 import { createResource } from "solid-js"
 import { SessionSchema } from "~/utils/session"
 import { useAddFiles } from "~/features/movies/hooks/useAddFiles"
-import { readDirectories } from "~/features/movies/utils/readDirectories"
+import { readWatchedFolders } from "~/features/movies/utils/readDirectories"
 import { setActiveView } from "~/layouts/main-window/top-bar/ViewToggle"
 import type { WatchJSON } from "~/layouts/secondary-windows/Settings"
-import { filterMap } from "~/lib/filterMap"
 import { sleep } from "~/lib/sleep"
 import { initBackup } from "~/repositories/backupDb"
 import { state } from "~/state"
 import { setMovieGridSort } from "~/features/movies/contexts/MovieDataContext"
+import { loadProfiles } from "~/features/profiles/api"
 
 export async function readSession() {
     const navigate = useNavigate()
     let redirect = "/"
+    // the library queries need to know the active profile before the first page loads
+    await loadProfiles().catch(error => {
+        console.error(error)
+        state.status.setStatus("Couldn't load profiles: " + String(error))
+    })
     try {
         const [content] = await Promise.all([
             readTextFile("session.json", {
@@ -45,10 +50,9 @@ async function readWatchJson() {
             baseDir: BaseDirectory.AppData
         })
         const data = JSON.parse(content) as WatchJSON[];
-        const t = filterMap(data, val => val.scanOnStart, val => val.path)
-        if (t.length == 0) return;
-        const files = await readDirectories(t)
-        return files
+        const folders = data.filter(val => val.scanOnStart)
+        if (folders.length == 0) return;
+        return await readWatchedFolders(folders)
     } catch (error) {
         console.error(error);
         state.status.setStatus(String(error))

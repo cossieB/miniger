@@ -25,11 +25,17 @@ export interface ActorFilm {
   filmId: number;
 }
 
+export interface AppSetting {
+  key: string;
+  value: string;
+}
+
 export interface Film {
   dateAdded: Generated<string>;
   filmId: Generated<number>;
   metadata: string | null;
   path: string;
+  profileId: number | null;
   releaseDate: string | null;
   studioId: number | null;
   title: string;
@@ -41,6 +47,14 @@ export interface FilmTag {
   tag: string;
 }
 
+export interface Profile {
+  createdAt: Generated<string>;
+  icon: Generated<string>;
+  name: string;
+  profileId: Generated<number>;
+  sortOrder: Generated<number>;
+}
+
 export interface Studio {
   name: string;
   studioId: Generated<number>;
@@ -50,7 +64,9 @@ export interface Studio {
 export interface DB {
   actor: Actor;
   actorFilm: ActorFilm;
+  appSetting: AppSetting;
   film: Film;
   filmTag: FilmTag;
+  profile: Profile;
   studio: Studio;
 }

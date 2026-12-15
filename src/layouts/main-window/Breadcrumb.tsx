@@ -4,6 +4,7 @@ import titleCase from "../../lib/titleCase"
 import { deco } from "~/utils/encodeDecode"
 import { ChevronRightIcon, HouseIcon } from "lucide-solid"
 import styles from "~/layouts/main-window/MainWindow.module.css"
+import { state } from "~/state"
 
 export function Breadcrumbs() {
     const location = useLocation()
@@ -34,13 +35,17 @@ type P = {
 
 function Crumb(props: P) {
     const segment = deco(props.segment)
-    const display = typeof segment === "string" ? segment : segment.display; 
+    const decoded = typeof segment === "string" ? segment : segment.display;
+    // "/movies" is the library of whichever profile is active
+    const display = () => props.i() === 1 && decoded.toLowerCase() === "movies"
+        ? state.profile.active()?.name ?? decoded
+        : decoded
     
     return (
         <>
             <li>
                 <A href={props.segments().slice(0, props.i() + 1).join("/")} >
-                    {titleCase(display)}
+                    {titleCase(display())}
                 </A>
             </li>
             <Show when={props.i() < props.segments().length - 1}>

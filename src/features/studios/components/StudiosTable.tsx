@@ -10,7 +10,7 @@ import { TableBody } from "~/components/tables/TableBody";
 import { TableHeader } from "~/components/tables/TableHeader";
 import { enc } from "~/utils/encodeDecode";
 import styles from "~/components/tables/Table.module.css"
-import { deleteStudios, getStudios, updateStudio } from "../api";
+import { deleteStudios, getProfileStudios, updateStudio } from "../api";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { FilmIcon, PencilIcon, TrashIcon } from "lucide-solid";
 import { state } from "~/state";
@@ -43,7 +43,7 @@ export function StudiosTable() {
     let ref!: HTMLDivElement
     const editStudio = useAction(updateStudio);
     const del = useAction(deleteStudios)
-    const studios = createAsync(() => getStudios(), { initialValue: [] });
+    const studios = createAsync(() => getProfileStudios(), { initialValue: [] });
     const virtualizer = createVirtualizer({
         get count() {
             return studios().length

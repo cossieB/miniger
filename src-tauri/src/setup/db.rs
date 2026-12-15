@@ -7,6 +7,12 @@ pub fn get_migrations() -> Vec<Migration> {
             description: "create_initial_tables",
             sql: include_str!("../migrations/schema.sql"),
             kind: MigrationKind::Up,
-        }
+        },
+        Migration {
+            version: 2,
+            description: "create_profiles",
+            sql: include_str!("../migrations/002_profiles.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }

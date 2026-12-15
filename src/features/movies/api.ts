@@ -3,9 +3,14 @@ import { invoke } from "@tauri-apps/api/core"
 import { getId } from "~/utils/getIdFromParam"
 import * as filmRepo from "~/repositories/filmsRepository"
 import { state } from "~/state"
+import { profileQuery } from "~/features/profiles/profileQuery"
+import { getTags } from "~/features/tags/api"
+import { getActors } from "~/features/actors/api"
+import { getStudios } from "~/features/studios/api"
+import { getProfiles } from "~/features/profiles/api"
 
-export const getFilms = query(async (filters: filmRepo.FilmFilters = {}) => {
-    return await filmRepo.findFilms(filters)
+export const getFilms = profileQuery(async (profileId: number, filters: filmRepo.FilmFilters = {}) => {
+    return await filmRepo.findFilms({ ...filters, profileId })
 }, 'films')
 
 export const getFilm = query(async (filmId: number) => {
@@ -16,15 +21,15 @@ export const getFilmByPath = query(async (path: string) => {
     return filmRepo.filmsByPath(path)
 }, 'filmByPath')
 
-export const getInaccessible = query(async () => {
-    const films = await filmRepo.findFilms()
+export const getInaccessible = profileQuery(async (profileId: number) => {
+    const films = await filmRepo.findFilms({ profileId })
     return await invoke('get_inaccessible', { playlist: films }) as { title: string, path: string, filmId: number }[]
 }, 'inaccessible')
 
-export const getMoviesByCostars = query(async (actorA: string, actorB: string) => {
+export const getMoviesByCostars = profileQuery(async (profileId: number, actorA: string, actorB: string) => {
     const actorAId = getId(actorA, "/costars")
     const actorBId = getId(actorB, "/costars")
-    return filmRepo.moviesByCostars(actorAId, actorBId);
+    return filmRepo.moviesByCostars(actorAId, actorBId, profileId);
 }, "costarMovies")
 
 export function refetchFilms() {
@@ -42,9 +47,23 @@ export const editFilm = action(async (f: filmRepo.UpdateFilmInput & { filmId: nu
     }
 })
 
-export const addFilesToDatabase = action(async (files: { title: string, path: string }[], revalidate: string[] = [getFilms.key]) => {
+/**
+ * Adds files to the library. A file without a `profileId` goes into the active profile.
+ * Files that are already in the database are left alone (a file can only live in one profile).
+ */
+export const addFilesToDatabase = action(async (files: filmRepo.NewFilm[], revalidate: string[] = [getFilms.key, getProfiles.key]) => {
     try {
-        const res = await filmRepo.addFilms(files)
+        const fallback = state.profile.activeId
+        const res = await filmRepo.addFilms(files, fallback)
+        if (res.length < files.length) {
+            const added = new Set(res.map(f => f.path))
+            const skipped = files
+                .filter(f => !added.has(f.path))
+                .map(f => ({ path: f.path, profileId: f.profileId ?? fallback }))
+            const elsewhere = await filmRepo.countInOtherProfiles(skipped)
+            if (elsewhere > 0)
+                state.status.setStatus(`${elsewhere} file${elsewhere == 1 ? "" : "s"} skipped: already in another profile`, true)
+        }
         return json(res, { revalidate })
     }
     catch (error) {
@@ -54,7 +73,7 @@ export const addFilesToDatabase = action(async (files: { title: string, path: st
     }
 })
 
-export const deleteFilmsByPaths = action(async (selection: { path: string }[] | string[], revalidate: string[] = [getFilms.key]) => {
+export const deleteFilmsByPaths = action(async (selection: { path: string }[] | string[], revalidate: string[] = [getFilms.key, getProfiles.key]) => {
     try {
         const array = selection.map(elem => typeof elem == 'string' ? elem : elem.path)
         await filmRepo.deleteByPaths(array)
@@ -67,11 +86,26 @@ export const deleteFilmsByPaths = action(async (selection: { path: string }[] | 
     }
 })
 
-export const deleteFilmsByIds = action(async (filmIds: number[], revalidate: string[] = [getFilms.key]) => {
+export const deleteFilmsByIds = action(async (filmIds: number[], revalidate: string[] = [getFilms.key, getProfiles.key]) => {
     try {
         await filmRepo.deleteByIds(filmIds)
         return json(undefined, { revalidate })
     } 
+    catch (error) {
+        console.error(error);
+        state.status.setStatus(String(error))
+        throw json(undefined, { revalidate: [] });
+    }
+})
+
+export const moveFilmsToProfile = action(async (filmIds: number[], profileId: number) => {
+    try {
+        await filmRepo.moveToProfile(filmIds, profileId)
+        // what a profile contains decides which tags, actors and studios it shows
+        return json(undefined, {
+            revalidate: [getFilms.key, getTags.key, getActors.key, getStudios.key, getInaccessible.key, getProfiles.key]
+        })
+    }
     catch (error) {
         console.error(error);
         state.status.setStatus(String(error))

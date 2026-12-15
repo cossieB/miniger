@@ -4,9 +4,16 @@ import type { OptionalExcept } from "~/lib/utilityTypes";
 import * as actorRepo from "~/repositories/actorsRepository"
 import { state } from "~/state";
 import { getId } from "~/utils/getIdFromParam";
+import { profileQuery } from "~/features/profiles/profileQuery";
 
+/** Every actor, for pickers that assign actors to a film. Actors are shared between profiles. */
 export const getActors = query(async () => {
     return actorRepo.allActors()
+}, 'actors')
+
+/** Actors of the active profile with their appearance counts (the Actors page). Shares `getActors.key`. */
+export const getProfileActors = profileQuery(async (profileId: number) => {
+    return actorRepo.actorsInProfile(profileId)
 }, 'actors')
 
 export const addActor = action(async (partialActor: string | Omit<TActor, 'actorId'>, revalidate: string[] = [getActors.key]) => {
@@ -36,9 +43,9 @@ export const editActor = action(async (a: OptionalExcept<TActor, 'actorId'>, rev
     }
 })
 
-export const getPairings = query(async (actor?: string) => {
+export const getPairings = profileQuery(async (profileId: number, actor?: string) => {
     const actorId = actor ? getId(actor, "/costars") : undefined
-    return actorRepo.getActorPairings(actorId)
+    return actorRepo.getActorPairings(profileId, actorId)
 }, 'pairings')
 
 export const removeActors = action(async (actorIds: number[], revalidate: string[] = [getActors.key]) => {

@@ -7,6 +7,7 @@ import { windowDimensions } from "./windowDimension";
 import { miniplayer } from "./miniplayer";
 import { settings } from "./settings";
 import { dialog } from "./dialog";
+import { profile } from "./profile";
 
 export type PlaylistFile = {
     filmId?: number;
@@ -32,5 +33,6 @@ export const state = {
     windowDimensions,
     miniplayer,
     settings,
-    dialog
+    dialog,
+    profile
 }

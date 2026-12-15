@@ -3,9 +3,16 @@ import type { TStudio } from "~/datatypes";
 import type { OptionalExcept } from "~/lib/utilityTypes";
 import { state } from "~/state";
 import * as studioRepo from "~/repositories/studioRepository"
+import { profileQuery } from "~/features/profiles/profileQuery";
 
+/** Every studio, for pickers that assign a studio to a film. Studios are shared between profiles. */
 export const getStudios = query(async () => {
     return studioRepo.allStudios()
+}, 'studios')
+
+/** Studios of the active profile (sidebar, Studios page). Shares `getStudios.key`. */
+export const getProfileStudios = profileQuery(async (profileId: number) => {
+    return studioRepo.studiosInProfile(profileId)
 }, 'studios')
 
 export const getStudio = query(async (studioId: number) => {

@@ -2,11 +2,12 @@ import { batch, For, Show, Suspense } from "solid-js";
 import { state, type PlaylistFile } from "~/state";
 import { invoke } from "@tauri-apps/api/core";
 import { createAsync, useAction, useBeforeLeave, useNavigate } from "@solidjs/router";
-import { addFilesToDatabase, editFilm, deleteFilmsByPaths } from "../api";
+import { addFilesToDatabase, editFilm, deleteFilmsByPaths, moveFilmsToProfile } from "../api";
+import { ProfileIcon } from "~/features/profiles/components/ProfileIcon";
 import type { TActor } from "~/datatypes";
 import { createTempPlaylist } from "~/features/movies/utils/createTempPlaylist";
 import { enc } from "~/utils/encodeDecode";
-import { CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
+import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
 import { confirm, open } from "@tauri-apps/plugin-dialog";
 import { rename, writeTextFile } from "@tauri-apps/plugin-fs";
 import { BaseDirectory, sep } from "@tauri-apps/api/path";
@@ -53,6 +54,8 @@ export default function MoviesContextMenu(props: P) {
     const tags = () => data() ? JSON.parse(data()!.tags as string) as string[] : []
     const deleteAction = useAction(deleteFilmsByPaths)
     const updateAction = useAction(editFilm)
+    const moveAction = useAction(moveFilmsToProfile)
+    const otherProfiles = () => state.profile.list.filter(p => p.profileId !== state.profile.activeId)
 
     useBeforeLeave((e) => {
         e.preventDefault();
@@ -214,6 +217,28 @@ export default function MoviesContextMenu(props: P) {
                         </For>
                     </ContextMenu.SubMenu>
                 </Show>                
+                <Show when={props.isMainPanel && otherProfiles().length > 0}>
+                    <ContextMenu.SubMenu label="Move To Profile" icon={<ArrowRightLeftIcon />}>
+                        <For each={otherProfiles()}>
+                            {profile =>
+                                <ContextMenu.Item
+                                    icon={<ProfileIcon name={profile.icon} />}
+                                    onClick={async () => {
+                                        const ids = props.getSelectedFilms()
+                                            .map(film => film.filmId)
+                                            .filter((id): id is number => id !== undefined)
+                                        if (ids.length === 0) return
+                                        await moveAction(ids, profile.profileId)
+                                        state.status.setStatus(`Moved ${ids.length} title${ids.length == 1 ? "" : "s"} to ${profile.name}`, true)
+                                        props.contextMenu.close()
+                                    }}
+                                >
+                                    {profile.name}
+                                </ContextMenu.Item>
+                            }
+                        </For>
+                    </ContextMenu.SubMenu>
+                </Show>
                 <ContextMenu.Item
                     icon={<ScissorsIcon />}
                     onClick={async () => {

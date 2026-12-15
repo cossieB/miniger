@@ -15,6 +15,16 @@
         }
     }
 
+    .profileHint {
+        text-align: center;
+        color: var(--smoke-300);
+        margin-bottom: 1rem;
+
+        strong {
+            color: var(--volt-300);
+        }
+    }
+
     .homeBtn {
         padding: 0.25rem;
         height: 13rem;

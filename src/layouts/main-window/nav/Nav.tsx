@@ -7,11 +7,13 @@ import { createAsync } from "@solidjs/router"
 import { For, Suspense } from "solid-js"
 import styles from "~/layouts/main-window/MainWindow.module.css"
 import { getTags } from "~/features/tags/api"
-import { getStudios } from "~/features/studios/api"
+import { getProfileStudios } from "~/features/studios/api"
+import { ProfileSwitcher } from "./ProfileSwitcher"
 
 export function Nav() {
     const tags = createAsync(() => getTags())
-    const studios = createAsync(() => getStudios())
+    const studios = createAsync(() => getProfileStudios())
+    const profileName = () => state.profile.active()?.name ?? "Movies"
     return (
         <nav
             class={`${styles.tree} scrollable`}
@@ -19,9 +21,10 @@ export function Nav() {
                 width: state.tree.width + "px",
             }}
         >
+            <ProfileSwitcher />
             <ul id="tree-root">
-                <ParentNode label="Movies">
-                    <LinkNode label="All Movies" href="/movies" icon={<FilmIcon />} />
+                <ParentNode label={profileName()}>
+                    <LinkNode label={`All ${profileName()}`} href="/movies" icon={<FilmIcon />} />
                     <LinkNode label="Inaccessible" href="/movies/inaccessible" icon={<FileQuestionMarkIcon />} />
                     <ParentNode label="Tags">
                         <Suspense>

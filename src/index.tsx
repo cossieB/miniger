@@ -9,14 +9,15 @@ import Inaccessible from "./routes/Inaccessible";
 import { Home } from "./routes/Home";
 import { Costars } from "./routes/Costars";
 import { Search } from "./routes/Search";
+import { Profiles } from "./routes/Profiles";
 import { Thumbnails } from "./routes/Thumbs";
 import Transcode from "./routes/Transcode";
 import { getId } from "./utils/getIdFromParam";
 import MainWindow from "./layouts/main-window/MainWindow";
-import { getActors, getPairings } from "./features/actors/api";
+import { getProfileActors, getPairings } from "./features/actors/api";
 import { VideoPlayer } from "./features/media/components/VideoPlayer";
 import { getFilms, getMoviesByCostars, getInaccessible } from "./features/movies";
-import { getStudios } from "./features/studios/api";
+import { getProfileStudios } from "./features/studios/api";
 import { readSession } from "./hooks/useStorage";
 import { Convert } from "./layouts/secondary-windows/Convert";
 import { DragDrop } from "./layouts/secondary-windows/DragDrop";
@@ -71,7 +72,7 @@ render(() => (
                 />
             </Route>
             <Route path="/actors" >
-                <Route path="/" component={Actors} preload={() => void getActors()} />
+                <Route path="/" component={Actors} preload={() => void getProfileActors()} />
                 <Route path=":a" component={() => <Navigate href={"/actors"} />} />
             </Route>
             <Route path="/costars">
@@ -84,8 +85,9 @@ render(() => (
                     component={(props: RouteSectionProps) => <Costars fetcher={() => getPairings(props.params.actor!)} />}
                 />
             </Route>
-            <Route path="/studios" component={Studios} preload={() => getStudios()} />
+            <Route path="/studios" component={Studios} preload={() => getProfileStudios()} />
             <Route path="/tags" component={TagsRoute} preload={() => getTags()} />
+            <Route path="/profiles" component={Profiles} />
             <Route path="/play" component={VideoPlayer} />
             <Route path="/search" component={Search} />
         </Route>

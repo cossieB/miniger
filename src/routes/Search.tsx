@@ -9,8 +9,9 @@ import { XIcon } from "lucide-solid";
 import styles from "./Search.module.css";
 import { withViewTransition } from "~/utils/withViewTransition";
 import { getTags } from "~/features/tags/api";
-import { getStudios } from "~/features/studios/api";
+import { getProfileStudios } from "~/features/studios/api";
 import { encodeFilmFilters } from "~/features/movies/utils/searchParamsUtils";
+import { state as appState } from "~/state";
 
 const [filters, setFilters] = createStore({
     actors: [] as TActor[],
@@ -32,7 +33,7 @@ const [state, setState] = createStore({
 export function Search(props: { children?: JSXElement }) {
     const navigate = useNavigate()
     const tags = createAsync(() => getTags(), { initialValue: [] })
-    const studios = createAsync(() => getStudios(), { initialValue: [] })
+    const studios = createAsync(() => getProfileStudios(), { initialValue: [] })
     function handleClick() {
         const search = encodeFilmFilters({
             actorIds: filters.actors.map(a => a.actorId),
@@ -46,7 +47,7 @@ export function Search(props: { children?: JSXElement }) {
 
     return (
         <div class={`scrollable ${styles.container}`}>
-            <h1 class={styles.title}>Search Movies</h1>
+            <h1 class={styles.title}>Search {appState.profile.active()?.name ?? "Movies"}</h1>
 
             <div>
                 <h2 class={styles.sectionTitle}>Actors</h2>

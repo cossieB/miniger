@@ -11,6 +11,7 @@ Miniger indexes the movies you already own, enriches them with metadata and thum
 
 ## Features
 
+- **Profiles** — keep movies, TV shows, anime and more in separate libraries; each profile has its own titles, tags and scan folders (actors and studios are shared)
 - **Fast library browsing** — find movies by actor, genre, or series
 - **Automatic metadata & thumbnails** — movies are tagged and given thumbnails automatically on import
 - **In-app FFmpeg downloader** — easily download and set up FFmpeg directly within the app if you don't already have it
@@ -19,6 +20,17 @@ Miniger indexes the movies you already own, enriches them with metadata and thum
 - **Simple video conversion** — transcode files using FFmpeg directly from the app
 - **Built for large libraries** — virtualized lists keep the UI smooth even with huge collections
 - **Online lookup** - tag your movies using data from [https://www.themoviedb.org/](https://www.themoviedb.org/)
+
+## Profiles
+
+A profile is a separate library inside the same database. Miniger starts with one profile, **Movies**, which holds everything you already had.
+
+- **Switch** from the selector at the top of the sidebar. The choice is remembered between launches.
+- **Create, rename, re-icon or delete** profiles under *Manage profiles* (or `/profiles`). Deleting a profile removes its titles from Miniger, never your files.
+- **Add files** to the active profile with the usual add-folder buttons. In *Scan Folders* each folder has its own profile.
+- **Move titles** with right-click → *Move To Profile*.
+- A file can only belong to one profile. Adding a file that is already in another profile skips it and tells you.
+- Actors and studios are shared: the Actors and Studios pages list the ones used by the active profile (plus ones not used anywhere yet), but editing or deleting one affects every profile.
 
 ## Screenshots
 

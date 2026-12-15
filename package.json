@@ -34,7 +34,7 @@
   "devDependencies": {
     "@tanstack/solid-table-devtools": "^9.0.0-beta.58",
     "@tauri-apps/cli": "^2.11.4",
-    "@types/node": "^24.9.2",
+    "@types/node": "^26.6.11",
     "autoprefixer": "^10.5.4",
     "jsdom": "^29.1.1",
     "kysely-codegen": "^0.20.0",

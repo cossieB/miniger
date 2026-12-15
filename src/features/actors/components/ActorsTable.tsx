@@ -8,7 +8,7 @@ import { createAppTable } from "~/utils/createTable";
 import { enc } from "~/utils/encodeDecode";
 import { columns } from "./columns";
 import styles from "~/components/tables/Table.module.css"
-import { editActor, getActors, removeActors } from "../api";
+import { editActor, getProfileActors, removeActors } from "../api";
 import { TableBody } from "~/components/tables/TableBody";
 import { TableHeader } from "~/components/tables/TableHeader";
 import { ContextMenu } from "~/components/context-menu/ContextMenu";
@@ -22,7 +22,7 @@ export function ActorsTable() {
     let ref!: HTMLDivElement
     const del = useAction(removeActors)
     const updateActor = useAction(editActor);
-    const actors = createAsync(() => getActors(), { initialValue: [] });
+    const actors = createAsync(() => getProfileActors(), { initialValue: [] });
     const virtualizer = createVirtualizer({
         get count() {
             return actors().length

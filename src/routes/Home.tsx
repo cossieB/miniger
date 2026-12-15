@@ -5,12 +5,16 @@ import { loadPlaylist, loadVideos } from "~/features/movies/utils/loadPlaylist";
 import { Film, FolderInput, FolderOpen, ListVideo } from "lucide-solid";
 import styles from "./pages.module.css"
 import { addFilesToDatabase } from "~/features/movies/api";
+import { state } from "~/state";
 
 export function Home() {
     const addAction = useAction(addFilesToDatabase)
     return (
         <div class={styles.home}>
             <h1 >Welcome To Miniger!</h1>
+            <p class={styles.profileHint}>
+                Library: <strong>{state.profile.active()?.name}</strong>. Folders you add go here. Switch profile from the top of the sidebar.
+            </p>
             <div>
                 <Btn
                     icon={<FolderOpen  size={50} />}

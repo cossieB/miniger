@@ -4,14 +4,20 @@ import { open } from "@tauri-apps/plugin-dialog"
 import { BaseDirectory, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs"
 import { Loader, Trash2Icon } from "lucide-solid"
 import { createResource, createSignal, For, onMount, Show } from "solid-js"
-import { readDirectories } from "~/features/movies/utils/readDirectories"
+import { readWatchedFolders } from "~/features/movies/utils/readDirectories"
 import styles from "./Windows.module.css"
 import { addFilesToDatabase } from "~/features/movies/api"
+import { loadProfiles } from "~/features/profiles/api"
+import { state } from "~/state"
 
 export function Settings() {
     let scanNowBtn!: HTMLButtonElement
     const [hasChanged, setHasChanged] = createSignal(false)
     const [data, { mutate, refetch }] = createResource(readFile, {
+        initialValue: []
+    })
+    // this window runs in its own webview, so it reads the profiles from the database itself
+    const [profiles] = createResource(() => loadProfiles().then(() => state.profile.list), {
         initialValue: []
     })
     onMount(() => {
@@ -30,7 +36,7 @@ export function Settings() {
                 onclick={async () => {
                     const dirs = await open({ multiple: true, directory: true });
                     if (!dirs?.length) return;
-                    mutate(p => [...p, ...dirs.map(x => ({ path: x, scanOnStart: true }))]);
+                    mutate(p => [...p, ...dirs.map(x => ({ path: x, scanOnStart: true, profileId: state.profile.activeId }))]);
                     setHasChanged(true);
                 }}>
                 Add Folder
@@ -40,8 +46,8 @@ export function Settings() {
                     ref={scanNowBtn}
                     disabled={submissions.pending}
                     onclick={async () => {
-                        const files = await readDirectories(data().map(x => x.path))
-                        if (!files?.length) return;
+                        const files = await readWatchedFolders(data())
+                        if (!files.length) return;
                         const window = getCurrentWindow()
                         window.emitTo("main", "set-status", "Scanning for new files");
                         await action(files);
@@ -56,6 +62,7 @@ export function Settings() {
                 <thead>
                     <tr>
                         <th>Folder</th>
+                        <th>Profile</th>
                         <th>Scan on startup</th>
                         <th></th>
                     </tr>
@@ -65,6 +72,30 @@ export function Settings() {
                         {(item, i) =>
                             <tr>
                                 <td> {item.path} </td>
+                                <td>
+                                    <select
+                                        aria-label="Profile"
+                                        onchange={(e) => {
+                                            const profileId = Number(e.currentTarget.value)
+                                            mutate(p => {
+                                                p[i()].profileId = profileId;
+                                                return p
+                                            })
+                                            setHasChanged(true)
+                                        }}
+                                    >
+                                        <For each={profiles()}>
+                                            {profile =>
+                                                <option
+                                                    value={profile.profileId}
+                                                    selected={profile.profileId === (item.profileId ?? state.profile.fallbackId())}
+                                                >
+                                                    {profile.name}
+                                                </option>
+                                            }
+                                        </For>
+                                    </select>
+                                </td>
                                 <td>
                                     <input
                                         type="checkbox"
@@ -96,7 +127,8 @@ export function Settings() {
                 <button   
                     disabled={submissions.pending}         
                     onclick={async () => {
-                        await writeTextFile("watch.json", JSON.stringify(data()), {
+                        const folders = data().map(x => ({ ...x, profileId: x.profileId ?? state.profile.fallbackId() }))
+                        await writeTextFile("watch.json", JSON.stringify(folders), {
                             baseDir: BaseDirectory.AppData
                         })
                         setHasChanged(false)
@@ -137,4 +169,6 @@ async function readFile() {
 export type WatchJSON = {
     path: string
     scanOnStart: boolean
+    /** Profile the folder's files are added to. Folders saved before profiles existed have none. */
+    profileId?: number
 }

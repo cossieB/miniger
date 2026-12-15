@@ -18,6 +18,7 @@ export const filmsQuery = db
         "film.studioId",
         "film.metadata",
         "film.tmdbId",
+        "film.profileId",
         
         // Tags
         eb.selectFrom("filmTag")
@@ -44,6 +45,8 @@ export const filmsQuery = db
     .orderBy(sql`LOWER(film.title)`);
 
 export type FilmFilters = {
+    /** Only films belonging to this profile. Not part of the search URL. */
+    profileId?: number
     actorIds?: number[]
     tags?: string[]
     studioId?: number | null
@@ -53,6 +56,7 @@ export type FilmFilters = {
 
 export function findFilms(filters: FilmFilters = {}) {
     return filmsQuery
+        .$if(filters.profileId !== undefined, qb => qb.where("film.profileId", "=", filters.profileId!))
         .$if(!!filters.afterDate, qb => qb.where("film.releaseDate", ">=", filters.afterDate!))
         .$if(!!filters.beforeDate, qb => qb.where("film.releaseDate", "<=", filters.beforeDate!))
         .$if(!!filters.studioId, (qb) => qb.where("film.studioId", "=", filters.studioId!))
@@ -90,7 +94,7 @@ export async function findById(id: number) {
     return filmsQuery.where("film.filmId", "=", id).executeTakeFirstOrThrow()
 }
 
-export function moviesByCostars(actorAId: number, actorBId: number) {
+export function moviesByCostars(actorAId: number, actorBId: number, profileId?: number) {
     const filter = db
         .selectFrom("actorFilm as af1")
         .innerJoin("actorFilm as af2", "af1.filmId", "af2.filmId")
@@ -98,7 +102,10 @@ export function moviesByCostars(actorAId: number, actorBId: number) {
         .where("af1.actorId", "=", actorAId)
         .where("af2.actorId", "=", actorBId)
 
-    return filmsQuery.where("film.filmId", "in", filter).execute()
+    return filmsQuery
+        .where("film.filmId", "in", filter)
+        .$if(profileId !== undefined, qb => qb.where("film.profileId", "=", profileId!))
+        .execute()
 }
 
 export type UpdateFilmInput = Partial<Omit<TFilm, "filmId">> & {
@@ -148,13 +155,51 @@ export function updateFilm(filmId: number, f: UpdateFilmInput ) {
     })
 }
 
-export async function addFilms(files: { title: string, path: string }[]) {
-    try {
-        return db.insertInto("film").values(files).onConflict(oc => oc.column("path").doNothing()).returningAll().execute()
-        
-    } catch (error) {
-        console.error
+export type NewFilm = { title: string, path: string, profileId?: number }
+
+/**
+ * Inserts films that aren't in the database yet and returns only the newly inserted rows.
+ * A film without a valid `profileId` goes into `fallbackProfileId`.
+ * A path is unique across all profiles, so a file already in another profile is skipped.
+ */
+export async function addFilms(files: NewFilm[], fallbackProfileId: number) {
+    if (files.length === 0) return []
+    const valid = new Set(
+        (await db.selectFrom("profile").select("profileId").execute()).map(p => p.profileId)
+    )
+    const rows = files.map(f => ({
+        title: f.title,
+        path: f.path,
+        profileId: f.profileId !== undefined && valid.has(f.profileId) ? f.profileId : fallbackProfileId
+    }))
+    return db.insertInto("film").values(rows).onConflict(oc => oc.column("path").doNothing()).returningAll().execute()
+}
+
+/** How many of these files are already stored under a *different* profile than the one they were added to. */
+export async function countInOtherProfiles(files: { path: string, profileId: number }[]) {
+    const wanted = new Map(files.map(f => [f.path, f.profileId]))
+    const paths = [...wanted.keys()]
+    let count = 0
+    for (let i = 0; i < paths.length; i += 500) {
+        const existing = await db
+            .selectFrom("film")
+            .select(["path", "profileId"])
+            .where("path", "in", paths.slice(i, i + 500))
+            .execute()
+        count += existing.filter(f => f.profileId !== wanted.get(f.path)).length
     }
+    return count
+}
+
+export function moveToProfile(filmIds: number[], profileId: number) {
+    return db.transaction().execute(async tx => {
+        for (let i = 0; i < filmIds.length; i += 500) {
+            await tx.updateTable("film")
+                .set({ profileId })
+                .where("filmId", "in", filmIds.slice(i, i + 500))
+                .execute()
+        }
+    })
 }
 
 export function deleteByPaths(paths: string[]) {

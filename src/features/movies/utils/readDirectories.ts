@@ -23,6 +23,27 @@ export async function readDirectories(dirs?: string[]) {
     return files;
 }
 
+export type WatchedFolder = { path: string, profileId?: number }
+
+/**
+ * Scans folders that each belong to a profile. Folders saved before profiles existed have no
+ * `profileId` and belong to the first profile. The scan results carry the profile they were found for.
+ */
+export async function readWatchedFolders(folders: WatchedFolder[]) {
+    const byProfile = new Map<number, string[]>()
+    for (const folder of folders) {
+        const id = folder.profileId ?? state.profile.fallbackId()
+        byProfile.set(id, [...(byProfile.get(id) ?? []), folder.path])
+    }
+    const files: { title: string, path: string, profileId: number }[] = []
+    for (const [profileId, paths] of byProfile) {
+        const found = await readDirectories(paths)
+        for (const file of found ?? [])
+            files.push({ title: file.title, path: file.path, profileId })
+    }
+    return files
+}
+
 export async function addFolderToSidebar() {
     const files = await readDirectories();
     files && state.sidePanel.setFiles(files);

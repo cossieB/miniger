@@ -8,6 +8,8 @@ import { createSignal, For, onCleanup, Show, Suspense } from "solid-js"
 import styles from "~/layouts/secondary-windows/Windows.module.css"
 import { CELL_HEIGHT } from "~/constants"
 import { getFilms } from "~/features/movies/api"
+import { loadProfiles } from "~/features/profiles/api"
+import { state } from "~/state"
 
 const d = await appDataDir()
 const dir = await join(d, "images")
@@ -26,7 +28,11 @@ const [a, setA] = createSignal(0) // cache buster
 
 export function Thumbnails() {
     const [isWorking, setIsWorking] = createSignal(false)
-    const films = createAsync(() => getFilms(), { initialValue: [] })
+    // this window runs in its own webview: read the active profile from the database first
+    const films = createAsync(async () => {
+        await loadProfiles()
+        return getFilms()
+    }, { initialValue: [] })
     const myAction = useAction(genThumb)
     const selected = new ReactiveSet<number>()
     const errored = new ReactiveSet<number>()
@@ -59,7 +65,7 @@ export function Thumbnails() {
                                 await send(films())
                             }}
                         >
-                            Generate thumbs for all {films().length} videos
+                            Generate thumbs for all {films().length} videos in {state.profile.active()?.name}
                         </button>
                         <Show when={errored.size > 0}>
                             <button

@@ -103,6 +103,72 @@
         }
     }
 
+    .profileSwitcher {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background-color: var(--char-800);
+        border-bottom: 1px solid var(--char-600);
+
+        button, a {
+            width: 100%;
+            height: 2.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding-inline: 0.5rem;
+            text-align: left;
+            text-wrap: nowrap;
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+
+            &:hover {
+                background-color: var(--char-600);
+            }
+
+            &:focus-visible {
+                outline: none;
+                box-shadow: inset 0 0 0 2px var(--volt-tint-strong);
+            }
+
+            span {
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+        }
+
+        >button {
+            font-weight: 600;
+            color: var(--volt-300);
+        }
+
+        ul {
+            overflow: hidden;
+            border-top: 1px solid var(--char-600);
+        }
+
+        li[aria-selected="true"] button {
+            color: var(--volt-300);
+        }
+
+        .manage {
+            border-top: 1px solid var(--char-600);
+            color: var(--smoke-300);
+        }
+
+        .chevron {
+            transition: transform 200ms ease;
+
+            &.flipped {
+                transform: rotate(180deg);
+            }
+        }
+    }
+
     .node>div {
         width: 100%;
         display: flex;
