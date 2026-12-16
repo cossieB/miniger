@@ -6,11 +6,12 @@ use ffmpeg_sidecar::{
 use serde::{Deserialize, Serialize};
 use tauri::Emitter;
 
-use crate::AppError;
+use crate::{blocking, AppError};
 
 #[tauri::command]
 pub async fn download_ffmpeg_if_missing(app_handle: tauri::AppHandle) -> Result<(), AppError> {
-    auto_download_with_progress(|event| match event {
+    // the download is a long blocking call; keep it off the async workers
+    blocking(move || auto_download_with_progress(|event| match event {
         FfmpegDownloadProgressEvent::Starting => {
             let _ = app_handle.emit_to("main","set-status", "Downloading Ffmpeg...");
             let _ = app_handle.emit("ffmpeg_progress", Status{
@@ -39,16 +40,18 @@ pub async fn download_ffmpeg_if_missing(app_handle: tauri::AppHandle) -> Result<
             let _ = app_handle.emit("set-status", "✔️ Ffmpeg succesfully installed. Please restart the app for the changes to be reflected.");
         }
     })
-    .map_err(|e| AppError::new(format!("Error downloading ffmpeg: {:?}", e)))?;
-    Ok(())
+    .map_err(|e| AppError::new(format!("Error downloading ffmpeg: {:?}", e))))
+    .await?
 }
 
 #[tauri::command]
-pub fn ffmpeg_details() -> FfmpegVersion {
-    FfmpegVersion {
+pub async fn ffmpeg_details() -> Result<FfmpegVersion, AppError> {
+    // runs ffmpeg and ffprobe to read their versions
+    blocking(|| FfmpegVersion {
         ffprobe: ffprobe_version().unwrap_or_default(),
         ffmpeg: ffmpeg_version().unwrap_or_default(),
-    }
+    })
+    .await
 }
 
 #[derive(Serialize, Deserialize, Clone)]

@@ -17,6 +17,7 @@ export const [status, setStatus] = createStore({
             })
         },
         clear: () => {
+            clearTimeout(status.timerId)   // otherwise an old fade timer wipes whatever message comes next
             setStatus({
                 message: "",
                 timerId: -1,

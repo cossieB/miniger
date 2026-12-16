@@ -19,23 +19,30 @@ getAllWindows().then(windows => {
         state.status.setStatus(e.payload)
     })
 
-    mainWindow.listen("tauri://close-requested", async e => {
-        const data: SessionJSON = {
-            location: window.location.pathname + window.location.search,
-            view: activeView(),
-            sort: movieGridSort(),
-            list: unwrap(state.sidePanel.list).map(file => {
-                const {title, path} = file;
-                return {title, path}
-            }),
-            sidePanelWidth: unwrap(state.sidePanel.width) / window.innerWidth,
-            treeWidth: unwrap(state.tree.width) / window.innerWidth,
-        };
+    // A JS listener on close-requested stops Tauri from closing the window by itself,
+    // so destroy() must always run, even if saving the session fails.
+    mainWindow.listen("tauri://close-requested", async () => {
+        try {
+            const data: SessionJSON = {
+                location: window.location.pathname + window.location.search,
+                view: activeView(),
+                sort: movieGridSort(),
+                list: unwrap(state.sidePanel.list).map(file => {
+                    const {title, path} = file;
+                    return {title, path}
+                }),
+                sidePanelWidth: unwrap(state.sidePanel.width) / window.innerWidth,
+                treeWidth: unwrap(state.tree.width) / window.innerWidth,
+            };
 
-        await writeTextFile("session.json", JSON.stringify(data), {
-            baseDir: BaseDirectory.AppData
-        });
-        mainWindow.destroy();
+            await writeTextFile("session.json", JSON.stringify(data), {
+                baseDir: BaseDirectory.AppData
+            });
+        } catch (error) {
+            console.error("Could not save the session", error)
+        } finally {
+            await mainWindow.destroy();
+        }
     })
 
     mainWindow.listen("update-films", async () => {

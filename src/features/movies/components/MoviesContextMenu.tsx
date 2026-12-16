@@ -9,8 +9,8 @@ import { createTempPlaylist } from "~/features/movies/utils/createTempPlaylist";
 import { enc } from "~/utils/encodeDecode";
 import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
 import { confirm, open } from "@tauri-apps/plugin-dialog";
-import { rename, writeTextFile } from "@tauri-apps/plugin-fs";
-import { BaseDirectory, sep } from "@tauri-apps/api/path";
+import { exists, rename, writeTextFile } from "@tauri-apps/plugin-fs";
+import { BaseDirectory, join, sep } from "@tauri-apps/api/path";
 import { getFilmByPath } from "../api";
 import { ContextMenu } from "~/components/context-menu/ContextMenu";
 
@@ -125,7 +125,7 @@ export default function MoviesContextMenu(props: P) {
                             {tag =>
                                 <ContextMenu.Link
                                     icon={<TagIcon />}
-                                    href={`/movies/tags/${tag}`}
+                                    href={`/movies/tags/${encodeURIComponent(tag)}`}
                                 >
                                     {tag}
                                 </ContextMenu.Link>
@@ -170,6 +170,7 @@ export default function MoviesContextMenu(props: P) {
                 >
                     Show In Explorer
                 </ContextMenu.Item>
+                <Show when={data()}>
                 <ContextMenu.Item
                     onClick={() => {
                         batch(() => {
@@ -200,6 +201,7 @@ export default function MoviesContextMenu(props: P) {
                 >
                     Autotag
                 </ContextMenu.Item>
+                </Show>
                 <Show when={actors().length > 0}>
                     <ContextMenu.SubMenu label="Edit Actor" icon={<PencilIcon />}>
                         <For each={actors()}>
@@ -247,14 +249,26 @@ export default function MoviesContextMenu(props: P) {
                             if (!dir) return;
                             const oldPath = props.contextMenu.data.path
                             const segment = oldPath.slice(oldPath.lastIndexOf(sep()) + 1)
-                            const newPath = dir + sep() + segment;
+                            const newPath = await join(dir, segment);
                             if (oldPath == newPath) return;
+                            // rename() silently replaces an existing file, so look first
+                            if (await exists(newPath)) {
+                                state.status.setStatus(`"${segment}" already exists in that folder. Nothing was moved.`, true)
+                                return
+                            }
                             await rename(oldPath, newPath)
-                            if (!props.contextMenu.data.filmId) return;
-                            await updateAction({
-                                filmId: props.contextMenu.data.filmId,
-                                path: newPath
-                            })
+                            if (props.contextMenu.data.filmId) {
+                                const updated = await updateAction({
+                                    filmId: props.contextMenu.data.filmId,
+                                    path: newPath
+                                })
+                                if (!updated) {
+                                    // editFilm swallows its own errors; keep disk and database in agreement
+                                    await rename(newPath, oldPath)
+                                    state.status.setStatus("Could not update the database, so the file was not moved.")
+                                    return
+                                }
+                            }
                             props.contextMenu.close()
                         }
                         catch (error) {

@@ -9,6 +9,12 @@ fn main() {
     let migrations = setup::db::get_migrations();
 
     tauri::Builder::default()
+        // without a registered logger every log::error!/warn! in the app is silently dropped
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(tauri_plugin_log::log::LevelFilter::Info)
+                .build(),
+        )
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             setup::create_dirs(app);
@@ -17,7 +23,6 @@ fn main() {
             Ok(())
         })
         .on_menu_event(handle_menu_event)
-        .plugin(tauri_plugin_sql::Builder::new().build())
         .plugin(tauri_plugin_fs::init())
         .plugin(
             tauri_plugin_sql::Builder::default()

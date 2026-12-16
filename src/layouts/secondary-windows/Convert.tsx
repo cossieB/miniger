@@ -20,7 +20,7 @@ export function Convert() {
                 return;
             const extension = path.slice(idx + 1);
             if (!extension) return
-            if (["mpcpl", "asx", "m3u", "pls"].includes(extension.toLowerCase()))
+            if (["mpcpl", "asx", "m3u", "m3u8", "pls"].includes(extension.toLowerCase()))
                 setSource(path)
         })
     })

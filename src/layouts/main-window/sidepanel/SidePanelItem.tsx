@@ -78,9 +78,9 @@ export function SidePanelItem(props: P) {
                     if (state.sidePanel.selections.all.has(i)) continue;
                     newArr.push(state.sidePanel.list[i]);
                 }
-                state.sidePanel.selections.all.forEach(num => {
+                for (const num of [...state.sidePanel.selections.all].sort((a, b) => a - b)) {
                     newArr.push(state.sidePanel.list[num]);
-                });
+                }
                 for (let i = state.sidePanel.lastDraggedOver; i < state.sidePanel.list.length; i++) {
                     if (state.sidePanel.selections.all.has(i)) continue;
                     newArr.push(state.sidePanel.list[i]);

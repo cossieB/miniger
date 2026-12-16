@@ -2,25 +2,23 @@ use crate::{reader_writer::PlaylistReaderWriter, FileInfo};
 use crate::config;
 use std::{
     collections::HashSet,
-    fs, path::Path,
+    fs,
 };
 
 pub struct M3UReaderWriter;
 
 impl PlaylistReaderWriter for M3UReaderWriter {
-    fn read_file(&self, path: &str) -> Vec<FileInfo> {
-        let file = fs::read_to_string(path).expect("Error while reading playlist");
-        let mut list = Vec::with_capacity(1000);
-        for line in file.lines() {
-            if line.starts_with('#') || line.starts_with('\u{feff}') || line.is_empty() {
-                continue;
-            }
-            list.push({FileInfo{
+    fn read_file(&self, path: &str) -> Result<Vec<FileInfo>, String> {
+        let file = crate::read_playlist_text(path)?;
+        Ok(file
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .map(|line| FileInfo {
                 path: line.to_string(),
-                title: Path::new(&line).file_name().unwrap().to_os_string().into_string().unwrap()
-            }});
-        }
-        return list;
+                title: crate::title_from_path(line),
+            })
+            .collect())
     }
     fn process_file(&self, config: &config::Config) -> (Vec<String>, HashSet<String>) {
         let mut set = HashSet::new();

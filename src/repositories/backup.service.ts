@@ -99,7 +99,9 @@ export class DatabaseBackupManager {
             // SQLite VACUUM requires forward slashes even on Windows
             const safePath = backupFilePath.replace(/\\/g, '/');
 
-            await sql`VACUUM INTO '${sql.raw(safePath)}'`.execute(this.db);
+            // the path ends up inside a SQL string literal, so a quote in it (C:/Users/O'Brien/...) must be doubled
+            const literal = safePath.replaceAll("'", "''")
+            await sql`VACUUM INTO '${sql.raw(literal)}'`.execute(this.db);
             const updatedBackups = await this.getBackupStats();
             await this.pruneOldBackups(updatedBackups);
 

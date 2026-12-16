@@ -29,7 +29,7 @@ getAllWindows().then(async windows => {
                 if (!extension) continue;
 
 
-                if (["mpcpl", "asx", "m3u", "pls"].includes(extension)) {
+                if (["mpcpl", "asx", "m3u", "m3u8", "pls"].includes(extension)) {
                     const fileList: { title: string; path: string; }[] = await invoke("read_playlist", {
                         playlist: path
                     });

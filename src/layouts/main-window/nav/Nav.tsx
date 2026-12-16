@@ -32,7 +32,7 @@ export function Nav() {
                                 {tag =>
                                     <LinkNode
                                         label={tag.tag}
-                                        href={`/movies/tags/${tag.tag}`}
+                                        href={`/movies/tags/${encodeURIComponent(tag.tag)}`}
                                         icon={<TagIcon />}
                                     />}
                             </For>

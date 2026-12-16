@@ -27,13 +27,16 @@ const SearchResponse = <T extends z.ZodTypeAny>(schema: T) => z.object({
     total_results: z.number(),
 });
 
+// TMDB sends null (not a missing key) for things it doesn't have, such as a poster or a release date
+const optionalText = z.string().nullish().transform(value => value || undefined);
+
 const TMDBActor = z.object({
     id: z.number(),
     birthday: z.iso.date().optional().catch(undefined),
     gender: z.number().optional(),
-    imdb_id: z.string().optional(),
+    imdb_id: optionalText,
     name: z.string(),
-    profile_path: z.string().optional()
+    profile_path: optionalText
 });
 
 const TMDBMovie = z.object({
@@ -42,8 +45,8 @@ const TMDBMovie = z.object({
         name: z.string()
     })).default([]).catch([]),
     title: z.string(),
-    release_date: z.iso.date(),
-    poster_path: z.string().optional()
+    release_date: z.iso.date().optional().catch(undefined),
+    poster_path: optionalText
 });
 
 const TMDBTv = z.object({
@@ -53,7 +56,7 @@ const TMDBTv = z.object({
     })).default([]).catch([]),
     name: z.string(),
     first_air_date: z.iso.date().optional().catch(undefined),
-    poster_path: z.string().optional()
+    poster_path: optionalText
 });
 
 const TMDBCredits = z.object({

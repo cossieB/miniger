@@ -3,6 +3,7 @@ import { sql } from "kysely"
 import { db } from "~/kysely/database"
 import { state } from "~/state"
 import { refetchFilms } from "../api"
+import { errorMessage } from "~/utils/errorMessage"
 
 export type FfprobeMetadata = {
     filmId: number,
@@ -29,9 +30,17 @@ export type FfprobeMetadata = {
 export async function updateMetadata(videos: {
     filmId: number;
     path: string;
-}[]) {
+}[]): Promise<boolean> {
 
-    const result: FfprobeMetadata[] = await invoke("get_metadata", { videos })
+    let result: FfprobeMetadata[]
+    try {
+        result = await invoke("get_metadata", { videos })
+    } catch (error) {
+        // e.g. "ffprobe is not installed" (Rust rejects with an { message } object)
+        console.error(error)
+        state.status.setStatus(errorMessage(error))
+        return false
+    }
     state.status.setStatus("Updating database")
     const arr = result.map(x => ({
         filmId: x.filmId,
@@ -46,23 +55,24 @@ export async function updateMetadata(videos: {
     }))
     if (arr.length == 0) {
         state.status.setStatus("✓ Updated metadata", true)
-        return
+        return true
     }
     try {
-        await db.schema.createTable("temp_film")
-            .temporary()
-            .addColumn("film_id", "integer")
-            .addColumn("metadata", "text")
-            .execute()
-
-        // @ts-expect-error 
-        await db.insertInto("temp_film").values(arr).execute()
-        await sql`UPDATE film SET metadata = temp.metadata FROM temp_film temp WHERE film.film_id = temp.film_id`.execute(db)
-        await db.schema.dropTable("temp_film").execute()
+        // One self-contained statement per chunk. The old TEMPORARY table lived on a single connection of
+        // the plugin's pool, and a failure between CREATE and DROP left it behind, breaking every later run.
+        for (let i = 0; i < arr.length; i += CHUNK_SIZE) {
+            const rows = sql.join(arr.slice(i, i + CHUNK_SIZE).map(x => sql`(${x.filmId}, ${x.metadata})`))
+            await sql`WITH meta(film_id, metadata) AS (VALUES ${rows})
+                UPDATE film SET metadata = meta.metadata FROM meta WHERE film.film_id = meta.film_id`.execute(db)
+        }
         state.status.setStatus("✓ Updated metadata", true)
         refetchFilms()
+        return true
     } catch (error) {
         console.error(error)
         state.status.setStatus("Failure")
+        return false
     }
 }
+
+const CHUNK_SIZE = 500

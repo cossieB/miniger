@@ -12,6 +12,7 @@ type F = {
     src: string
     status: "COMPLETE" | "PENDING" | "PROCESSING" | "ERROR"
     dest: string
+    error?: string
 }
 
 export default function Transcode() {
@@ -57,7 +58,7 @@ export default function Transcode() {
                         <>
                             <div class={styles.path} > {file.src} </div>
                             <div class={styles.path} > {file.dest} </div>
-                            <div> {file.status} </div>
+                            <div title={file.error}> {file.status} </div>
                             <div onclick={() => setFiles(prev => prev.filter((_, j) => j != i()))} >
                                 <XIcon />
                             </div>
@@ -86,8 +87,9 @@ export default function Transcode() {
                                 await invoke("transcode", { src: file.src, dest: file.dest })
                                 setFiles(i, 'status', 'COMPLETE')
                             }
-                            catch (error) {
+                            catch (error: any) {
                                 setFiles(i, 'status', 'ERROR')
+                                setFiles(i, 'error', String(error?.message ?? error))
                             }
                         }
                         setIsConverting(false)

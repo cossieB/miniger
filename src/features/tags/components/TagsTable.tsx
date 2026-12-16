@@ -81,7 +81,7 @@ export function TagsTable() {
             <Show when={contextMenu.isOpen}>
                 <ContextMenu isOpen={contextMenu.isOpen} pos={contextMenu} close={contextMenu.close} >
                     <ContextMenu.Link
-                        href={`/movies/tags/${contextMenu.data.tag}`}
+                        href={`/movies/tags/${encodeURIComponent(contextMenu.data.tag)}`}
                         icon={<FilmIcon />}
                     >
                         Go to movies

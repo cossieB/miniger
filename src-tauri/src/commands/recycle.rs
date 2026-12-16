@@ -1,13 +1,17 @@
 use tauri_plugin_log::log::error;
 
-use crate::AppError;
+use crate::{blocking, AppError};
 
+/// Moves the files to the trash and returns the ones that made it (the caller only forgets those).
 #[tauri::command]
-pub fn recycle(paths: Vec<String>) -> Vec<String> {
-    paths
-        .into_iter()
-        .filter_map(|path| recycle_item(path).ok())
-        .collect()
+pub async fn recycle(paths: Vec<String>) -> Result<Vec<String>, AppError> {
+    blocking(move || {
+        paths
+            .into_iter()
+            .filter_map(|path| recycle_item(path).ok())
+            .collect()
+    })
+    .await
 }
 
 fn recycle_item(path: String) -> Result<String, AppError> {

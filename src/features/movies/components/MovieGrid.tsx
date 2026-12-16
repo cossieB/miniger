@@ -71,7 +71,7 @@ export function MovieGrid() {
                 <MoviesContextMenu
                     contextMenu={contextMenu}
                     isMainPanel
-                    getSelectedFilms={() => Array.from(selections).map(i => data()[i])}
+                    getSelectedFilms={() => Array.from(selections).map(i => data()[i]).filter(film => film !== undefined)}
                 />
             </Show>
         </div>

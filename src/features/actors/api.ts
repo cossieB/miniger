@@ -16,7 +16,7 @@ export const getProfileActors = profileQuery(async (profileId: number) => {
     return actorRepo.actorsInProfile(profileId)
 }, 'actors')
 
-export const addActor = action(async (partialActor: string | Omit<TActor, 'actorId'>, revalidate: string[] = [getActors.key]) => {
+export const addActor = action(async (partialActor: string | Omit<TActor, 'actorId' | 'createdAt'>, revalidate: string[] = [getActors.key]) => {
     const actorObj = typeof partialActor === "string" ? { name: partialActor, dob: null, gender: null, image: null, nationality: null, tmdbId: null } : partialActor;
     try {
         const a = await actorRepo.createActor(actorObj)

@@ -31,7 +31,7 @@ export function DownloadFfmpeg() {
             u1();
             u2()
         }
-        invoke<typeof state>("ffmpeg_details").then(res => setState(res))
+        invoke<typeof state>("ffmpeg_details").then(res => setState(res)).catch(console.error)
         try {
             await invoke("download_ffmpeg_if_missing")
         } catch (error: any) {

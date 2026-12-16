@@ -2,7 +2,6 @@ use regex::Regex;
 
 use crate::{reader_writer::PlaylistReaderWriter, FileInfo};
 use crate::config;
-use std::path::Path;
 use std::{
     collections::HashSet,
     fs,
@@ -11,19 +10,17 @@ use std::{
 pub struct MPCPLReaderWriter;
 
 impl PlaylistReaderWriter for MPCPLReaderWriter {
-    fn read_file(&self, path: &str) -> Vec<FileInfo> {
-        let file = fs::read_to_string(path).expect("Error while reading playlist");
-        let mut list = Vec::with_capacity(1000);
-        let re = Regex::new(r"filename,(.+)").unwrap();
-        for line in file.lines() {
-            if let Some(path) = crate::extract_regex(line, &re) {
-                list.push({FileInfo{
-                    path: path.clone(),
-                    title: Path::new(&path).file_name().unwrap().to_os_string().into_string().unwrap()
-                }});
-            }
-        }
-        return list;
+    fn read_file(&self, path: &str) -> Result<Vec<FileInfo>, String> {
+        let file = crate::read_playlist_text(path)?;
+        let re = Regex::new(r"(?i)^\s*\d+,filename,(.+?)\s*$").unwrap();
+        Ok(file
+            .lines()
+            .filter_map(|line| crate::extract_regex(line, &re))
+            .map(|path| FileInfo {
+                title: crate::title_from_path(&path),
+                path,
+            })
+            .collect())
     }
     fn process_file(&self, config: &config::Config) -> (Vec<String>, HashSet<String>) {
         let mut set = HashSet::new();

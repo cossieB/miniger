@@ -26,10 +26,14 @@ export function parsePlaylistContent(content: string, filename: string): string[
             .map(line => line.trim().match(/^\d+,filename,(.+)$/i)?.[1]?.trim())
             .filter((path): path is string => Boolean(path));
     } else if (ext === 'asx') {
-        const matches = content.matchAll(/<ref\s+[^>]*href=["']([^"']+)["']/gi);
+        // spaces around "=" are legal XML (and what our own ASX writer emits); values are entity-escaped
+        const matches = content.matchAll(/<ref\s+[^>]*?href\s*=\s*["']([^"']+)["']/gi);
         for (const match of matches) {
-            if (match[1]?.trim()) {
-                rawPaths.push(match[1].trim());
+            const value = match[1]?.trim()
+                .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+                .replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+            if (value) {
+                rawPaths.push(value);
             }
         }
     }

@@ -6,8 +6,10 @@ type Props = {
     video: HTMLVideoElement;
 };
 export function VolumeControl(props: Props) {
-    const storedVolume = Number(localStorage.getItem("volume"))
-    let previousVolume = Number.isNaN(storedVolume) ? 50 : storedVolume
+    // Number(null) is 0, so a missing value has to be handled before converting
+    const raw = localStorage.getItem("volume")
+    const storedVolume = raw === null ? NaN : Number(raw)
+    let previousVolume = Number.isFinite(storedVolume) ? Math.min(100, Math.max(0, storedVolume)) : 50
     const [volume, setVolume] = createSignal(previousVolume);
     const changeVolume = (vol: number) => {
         setVolume(vol)

@@ -3,13 +3,15 @@ import { createStore } from "solid-js/store";
 import shuffleArray from "~/lib/shuffleArray";
 import type { SidepanelFile, PlaylistFile, ExtraProps } from "~/state";
 
+const unselected = <T extends ExtraProps>(file: T): T => ({ ...file, isSelected: false, selectedLast: false })
+
 const [sidePanel, setSidepanel] = createStore({
     list: [] as SidepanelFile[],
     selections: {
         lastSelection: -1,
         all: new Set<number>(),
         add: (i: number) => {
-            if (i < 0 || i > sidePanel.list.length) return
+            if (i < 0 || i >= sidePanel.list.length) return
             sidePanel.setField(i, "isSelected", true)
             sidePanel.selections.all.add(i);
             sidePanel.selections.setLastSelection(i)
@@ -49,8 +51,18 @@ const [sidePanel, setSidepanel] = createStore({
             sidePanel.selections.all.delete(i)
             sidePanel.setField(i, 'isSelected', false);
         },
+        /**
+         * Forget every selection. `all` holds list *indices*, so it has to be reset whenever the
+         * list is replaced or reordered, otherwise Delete would hit whichever rows moved into those slots.
+         */
+        reset: () => {
+            sidePanel.selections.all.clear()
+            setSidepanel('selections', 'lastSelection', -1)
+        },
         getAll: () => {
-            return Array.from(sidePanel.selections.all).map(i => sidePanel.list[i])
+            return Array.from(sidePanel.selections.all)
+                .map(i => sidePanel.list[i])
+                .filter((file): file is SidepanelFile => file !== undefined)
         }
     },
 
@@ -67,7 +79,9 @@ const [sidePanel, setSidepanel] = createStore({
         }))]);
     },
     insertAt(index: number, items: PlaylistFile[],) {
-        setSidepanel('list', prev => prev.toSpliced(index, 0, ...items.map(x => ({
+        sidePanel.selections.reset()
+        // a negative index (nothing was hovered) means "append"; toSpliced would count from the end
+        setSidepanel('list', prev => prev.map(unselected).toSpliced(index < 0 ? prev.length : index, 0, ...items.map(x => ({
             ...x,
             cantPlay: false,
             isSelected: false,
@@ -77,12 +91,15 @@ const [sidePanel, setSidepanel] = createStore({
         }))));
     },
     clear: () => {
+        sidePanel.selections.reset()
         setSidepanel('list', [])
     },
     shuffle: () => {
-        setSidepanel('list', prev => shuffleArray(prev))
+        sidePanel.selections.reset()
+        setSidepanel('list', prev => shuffleArray(prev).map(unselected))
     },
     setFiles: (files: PlaylistFile[]) => {
+        sidePanel.selections.reset()
         setSidepanel('list', files.map(x => ({
             ...x,
             cantPlay: false,
@@ -105,6 +122,7 @@ const [sidePanel, setSidepanel] = createStore({
     },
     markDirty: (rowId: string) => {
         const i = sidePanel.list.findIndex(p => p.rowId === rowId)
+        if (i < 0) return
         setSidepanel('list', i, prev => ({
             ...prev, cantPlay: true
         }))

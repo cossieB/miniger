@@ -7,6 +7,7 @@ import { readWatchedFolders } from "~/features/movies/utils/readDirectories"
 import { setActiveView } from "~/layouts/main-window/top-bar/ViewToggle"
 import type { WatchJSON } from "~/layouts/secondary-windows/Settings"
 import { sleep } from "~/lib/sleep"
+import { errorMessage } from "~/utils/errorMessage"
 import { initBackup } from "~/repositories/backupDb"
 import { state } from "~/state"
 import { setMovieGridSort } from "~/features/movies/contexts/MovieDataContext"
@@ -55,7 +56,7 @@ async function readWatchJson() {
         return await readWatchedFolders(folders)
     } catch (error) {
         console.error(error);
-        state.status.setStatus(String(error))
+        state.status.setStatus(errorMessage(error))
     }
 }
 
@@ -66,10 +67,10 @@ export function useWatchJson() {
             const files = await readWatchJson()
             if (!files?.length) return
             state.status.setStatus("Reading files....")
-            await action(files)
-            state.status.clear()
+            // on failure the status already holds the reason, so don't wipe it
+            if (await action(files)) state.status.clear()
         } catch (error) {
-            state.status.setStatus(String(error))
+            state.status.setStatus(errorMessage(error))
         }
     })
 }

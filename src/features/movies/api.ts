@@ -18,12 +18,15 @@ export const getFilm = query(async (filmId: number) => {
 }, "film")
 
 export const getFilmByPath = query(async (path: string) => {
-    return filmRepo.filmsByPath(path)
+    // null (not undefined) means "looked it up, it isn't in the database"
+    return (await filmRepo.filmsByPath(path)) ?? null
 }, 'filmByPath')
 
 export const getInaccessible = profileQuery(async (profileId: number) => {
     const films = await filmRepo.findFilms({ profileId })
-    return await invoke('get_inaccessible', { playlist: films }) as { title: string, path: string, filmId: number }[]
+    // the backend only needs these three fields; the rows also carry tags, actors and metadata JSON
+    const playlist = films.map(({ filmId, title, path }) => ({ filmId, title, path }))
+    return await invoke('get_inaccessible', { playlist }) as { title: string, path: string, filmId: number }[]
 }, 'inaccessible')
 
 export const getMoviesByCostars = profileQuery(async (profileId: number, actorA: string, actorB: string) => {

@@ -10,7 +10,7 @@ export async function loadPlaylist() {
         title: "Select a playlist",
         filters: [{
             name: "Playlist files",
-            extensions: ["m3u", "pls", "mpcpl", "asx"]
+            extensions: ["m3u", "m3u8", "pls", "mpcpl", "asx"]
         }]
     });
 

@@ -13,13 +13,23 @@ export async function readDirectories(dirs?: string[]) {
     state.status.setStatus("Scanning for new files")
     const files: PlaylistFile[] = []
 
+    const unreachable: string[] = []
     for (const directory of directories) {
-        const fileList: { title: string, path: string }[] = await invoke('load_directory', { path: directory });
-        for (const file of fileList) {
-            files.push(file)
+        try {
+            const fileList: { title: string, path: string }[] = await invoke('load_directory', { path: directory });
+            for (const file of fileList) {
+                files.push(file)
+            }
+        } catch (error) {
+            // e.g. an external drive or network share that isn't connected right now
+            console.error(`Could not scan ${directory}:`, error)
+            unreachable.push(directory)
         }
     }
-    state.status.setStatus("✓ Scanning for new files", true)
+    if (unreachable.length > 0)
+        state.status.setStatus(`⚠ Skipped ${unreachable.length} unreachable folder${unreachable.length > 1 ? "s" : ""}: ${unreachable.join(", ")}`, true)
+    else
+        state.status.setStatus("✓ Scanning for new files", true)
     return files;
 }
 

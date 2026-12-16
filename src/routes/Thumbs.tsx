@@ -2,7 +2,7 @@ import { ReactiveSet } from "@solid-primitives/set"
 import { action, createAsync, json, useAction } from "@solidjs/router"
 import { convertFileSrc, invoke } from "@tauri-apps/api/core"
 import { appDataDir, join, sep } from "@tauri-apps/api/path"
-import { confirm } from "@tauri-apps/plugin-dialog"
+import { confirm, message } from "@tauri-apps/plugin-dialog"
 import { FilmIcon, LoaderCircle } from "lucide-solid"
 import { createSignal, For, onCleanup, Show, Suspense } from "solid-js"
 import styles from "~/layouts/secondary-windows/Windows.module.css"
@@ -10,6 +10,7 @@ import { CELL_HEIGHT } from "~/constants"
 import { getFilms } from "~/features/movies/api"
 import { loadProfiles } from "~/features/profiles/api"
 import { state } from "~/state"
+import { errorMessage } from "~/utils/errorMessage"
 
 const d = await appDataDir()
 const dir = await join(d, "images")
@@ -46,10 +47,17 @@ export function Thumbnails() {
         errored.clear()
         setIsWorking(true)
         t = setInterval(() => setA(prev => prev + 1), 5000);
-        await myAction(films)
-        clearInterval(t)
-        setA(prev => prev + 1)
-        setIsWorking(false)
+        try {
+            await myAction(films)
+        } catch (error) {
+            // e.g. ffmpeg is missing: say so instead of spinning forever
+            console.error(error)
+            await message(errorMessage(error), { title: "Could not generate thumbnails", kind: "error" })
+        } finally {
+            clearInterval(t)
+            setA(prev => prev + 1)
+            setIsWorking(false)
+        }
     }
     onCleanup(() => clearInterval(t))
     return (

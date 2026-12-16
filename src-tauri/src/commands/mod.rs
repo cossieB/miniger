@@ -1,6 +1,7 @@
 mod clean;
 mod convert;
 mod echo;
+mod exists;
 mod explorer;
 mod ffmpeg;
 mod inaccessible;

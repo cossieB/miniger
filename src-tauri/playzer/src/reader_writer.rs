@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use crate::{config, file_exists, format::Format, FileInfo};
 
 pub trait PlaylistReaderWriter {
-    fn read_file(&self, path: &str) -> Vec<FileInfo>;
+    fn read_file(&self, path: &str) -> Result<Vec<FileInfo>, String>;
     fn process_file(&self, config: &config::Config) -> (Vec<String>, HashSet<String>);
     fn write_file(
         &self,

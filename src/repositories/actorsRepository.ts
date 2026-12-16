@@ -76,7 +76,7 @@ export function getActorPairings(profileId: number, actorId?: number) {
     return query.execute();
 }
 
-export async function createActor(a: Omit<TActor, 'actorId'>) {
+export async function createActor(a: Omit<TActor, 'actorId' | 'createdAt'>) {
     return await db.insertInto("actor").values(a).returningAll().executeTakeFirstOrThrow();
 }
 

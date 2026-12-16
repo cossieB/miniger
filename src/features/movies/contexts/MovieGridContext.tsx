@@ -1,6 +1,6 @@
 import { ReactiveSet } from "@solid-primitives/set";
 import { createVirtualizer, Virtualizer } from "@tanstack/solid-virtual";
-import { createContext, createMemo, createSignal, type Accessor, type JSXElement, type Setter } from "solid-js";
+import { createContext, createEffect, createMemo, createSignal, on, type Accessor, type JSXElement, type Setter } from "solid-js";
 import { CELL_HEIGHT, CELL_WIDTH } from "~/constants";
 import { useMoviesContextMenu } from "~/features/movies/hooks/useMoviesContextMenu";
 import { state } from "~/state";
@@ -11,6 +11,9 @@ export const MovieGridContext = createContext<MovieGridContext>()
 export function MovieGridProvider(props: { children: JSXElement }) {
     const {data} = useMovieDataContext()
     const selections = new ReactiveSet<number>()
+    // selections are indices into data(), so they mean something else once the list changes
+    // (delete, move, sort, filter, search, profile switch)
+    createEffect(on(data, () => selections.clear(), { defer: true }))
 
     const { contextMenu, setContextMenu, } = useMoviesContextMenu()
 

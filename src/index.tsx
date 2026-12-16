@@ -40,8 +40,8 @@ render(() => (
                 />
                 <Route
                     path="/tags/:tag"
-                    component={(props: RouteSectionProps) => <Movies fetcher={() => getFilms({ tags: [decodeURI(props.params.tag!)] })} />}
-                    preload={(args) => void getFilms({ tags: [decodeURI(args.params.tag!)] })}
+                    component={(props: RouteSectionProps) => <Movies fetcher={() => getFilms({ tags: [decodeURIComponent(props.params.tag!)] })} />}
+                    preload={(args) => void getFilms({ tags: [decodeURIComponent(args.params.tag!)] })}
                 />
                 <Route
                     path="/actors/:actor"
