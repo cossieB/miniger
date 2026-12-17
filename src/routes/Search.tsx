@@ -1,152 +1,205 @@
-import { For, type JSXElement, Show } from "solid-js";
-import { createStore } from "solid-js/store";
-import { ActorSelector } from "~/features/actors/components/ActorSelector";
-import { type TActor } from "~/datatypes";
-import { createAsync, useNavigate } from "@solidjs/router";
-import { Tags } from "~/components/tables/TagsCell";
-import { ReactiveSet } from "@solid-primitives/set";
+import { createMemo, For, type JSXElement, Show, createSignal } from "solid-js";
+import { createStore, unwrap } from "solid-js/store";
+import { createAsync, useAction, useNavigate, useSearchParams } from "@solidjs/router";
 import { XIcon } from "lucide-solid";
-import styles from "./Search.module.css";
-import { withViewTransition } from "~/utils/withViewTransition";
+import { ActorSelector } from "~/features/actors/components/ActorSelector";
+import { getActors } from "~/features/actors/api";
+import { type TActor } from "~/datatypes";
+import { Tags } from "~/components/tables/TagsCell";
 import { getTags } from "~/features/tags/api";
 import { getProfileStudios } from "~/features/studios/api";
-import { encodeFilmFilters } from "~/features/movies/utils/searchParamsUtils";
+import { cleanFilmFilters, encodeFilmFilters } from "~/features/movies/utils/searchParamsUtils";
+import { getPlaylists, savePlaylist } from "~/features/playlists/api";
+import type { FilmFilters } from "~/repositories/filmsRepository";
+import { withViewTransition } from "~/utils/withViewTransition";
 import { state as appState } from "~/state";
+import styles from "./Search.module.css";
 
-const [filters, setFilters] = createStore({
-    actors: [] as TActor[],
-    tags: new ReactiveSet<string>(),
-    afterDate: "",
-    beforeDate: "",
-    studio: {
-        name: "",
-        studioId: null as number | null
-    }
-})
+// kept outside the component so a search survives navigating away and back
+const draft = createStore<FilmFilters>({})
 
-export type Filters = typeof filters
-
-const [state, setState] = createStore({
-    showActors: false,
-})
-
+/** `/search` builds a search; `/search?playlist=id` edits a saved auto playlist */
 export function Search(props: { children?: JSXElement }) {
+    const [params] = useSearchParams()
+    const playlists = createAsync(() => getPlaylists())
+    const editing = createMemo(() => playlists.latest?.find(p => p.playlistId === Number(params.playlist)))
+    return (
+        <Show when={params.playlist} fallback={<SearchForm store={draft} />}>
+            <Show when={editing()} keyed>
+                {p => <SearchForm store={createStore<FilmFilters>(structuredClone(unwrap(p.criteria)))} playlist={p} />}
+            </Show>
+        </Show>
+    )
+}
+
+function SearchForm(props: {
+    store: typeof draft
+    playlist?: { playlistId: number, name: string }
+}) {
+    const [filters, setFilters] = props.store
     const navigate = useNavigate()
     const tags = createAsync(() => getTags(), { initialValue: [] })
     const studios = createAsync(() => getProfileStudios(), { initialValue: [] })
-    function handleClick() {
-        const search = encodeFilmFilters({
-            actorIds: filters.actors.map(a => a.actorId),
-            afterDate: filters.afterDate ? filters.afterDate : null,
-            beforeDate: filters.beforeDate ? filters.beforeDate : null,
-            studioId: filters.studio.studioId,
-            tags: [...filters.tags]
-        })
-        navigate("/movies/search?" + search.toString())
-    }
+    const allActors = createAsync(() => getActors(), { initialValue: [] })
+    const save = useAction(savePlaylist)
+    const [showActors, setShowActors] = createSignal(false)
+    const [name, setName] = createSignal(props.playlist?.name ?? "")
+
+    const actors = () => (allActors() as TActor[]).filter(a => filters.actorIds?.includes(a.actorId))
+    const selectedTags = () => filters.tags ?? []
+    const criteria = () => cleanFilmFilters({ ...filters })
+    const empty = () => Object.keys(criteria()).every(k => k === "match" || k === "tagMatch")
+
+    const input = (key: keyof FilmFilters, label: string, type: "date" | "number" | "text") => (
+        <label>
+            {label}
+            <input
+                type={type}
+                min={type === "number" ? 0 : undefined}
+                value={(filters[key] as string | number | undefined) ?? ""}
+                onInput={e => {
+                    const v = e.currentTarget.value
+                    setFilters({ [key]: v === "" ? undefined : type === "number" ? Number(v) : v })
+                }}
+            />
+        </label>
+    )
+
+    const select = (key: keyof FilmFilters, label: string, options: [string, string][], numeric = false) => (
+        <label>
+            {label}
+            <select onChange={e => {
+                const v = e.currentTarget.value
+                setFilters({ [key]: v === "" ? undefined : numeric ? Number(v) : v })
+            }}>
+                <option value="">Any</option>
+                <For each={options}>
+                    {([value, text]) => <option value={value} selected={String(filters[key] ?? "") === value}>{text}</option>}
+                </For>
+            </select>
+        </label>
+    )
+
+    const MatchSwitch = (p: { key: "match" | "tagMatch", label: string }) => (
+        <div class={styles.switch} role="radiogroup" aria-label={p.label}>
+            <span>{p.label}</span>
+            <For each={["all", "any"] as const}>
+                {v => <button
+                    type="button"
+                    role="radio"
+                    aria-checked={(filters[p.key] ?? "all") === v}
+                    onClick={() => setFilters({ [p.key]: v })}
+                >{v}</button>}
+            </For>
+        </div>
+    )
+
+    const stars: [string, string][] = [1, 2, 3, 4, 5].map(n => [String(n), "★".repeat(n)])
 
     return (
         <div class={`scrollable ${styles.container}`}>
-            <h1 class={styles.title}>Search {appState.profile.active()?.name ?? "Movies"}</h1>
+            <h1 class={styles.title}>
+                {props.playlist ? `Edit ${props.playlist.name}` : `Search ${appState.profile.active()?.name ?? "Movies"}`}
+            </h1>
+            <MatchSwitch key="match" label="Match these criteria:" />
 
-            <div>
-                <h2 class={styles.sectionTitle}>Actors</h2>
-                <button
-                    class={styles.actionButton}
-                    onclick={() => setState({ showActors: true })}
-                >
-                    Select Actors
-                </button>
-                <span class={styles.actorNames}>
-                    {new Intl.ListFormat(undefined, { type: 'conjunction' }).format(filters.actors.map(a => a.name))}
-                </span>
-            </div>
+            <div class={styles.grid}>
+                <fieldset class={styles.wide}>
+                    <legend>Cast and studio</legend>
+                    <div>
+                        <button type="button" class={styles.actionButton} onClick={() => setShowActors(true)}>Select actors</button>
+                        <span>{new Intl.ListFormat(undefined, { type: "conjunction" }).format(actors().map(a => a.name))}</span>
+                    </div>
+                    {select("studioId", "Studio", studios().map(s => [String(s.studioId), s.name]), true)}
+                </fieldset>
 
-            <h2 class={styles.sectionTitle}>Tags</h2>
-            <div class={styles.tagsDisplay}>
-                <For each={Array.from(filters.tags)}>
-                    {tag => (
-                        <div style={{ "view-transition-name": `--tag-${tag}` }}>
-                            <span>{tag}</span>
-                            <button onClick={() => withViewTransition(() => setFilters('tags', filters => {
-                                filters.delete(tag);
-                                return filters
-                            }))}>
-                                <XIcon size={16} />
-                            </button>
-                        </div>
-                    )}
-                </For>
-            </div>
-            <Tags
-                onClick={tag => withViewTransition(() => {
-                    if (filters.tags.has(tag)) filters.tags.delete(tag)
-                    else filters.tags.add(tag)
-                })}
-                tags={tags().filter(t => !filters.tags.has(t.tag)).map(t => t.tag)}
-            />
-
-            <div class={styles.dateGroup}>
-                <select
-                    onChange={e => {
-                        setFilters('studio', JSON.parse(e.currentTarget.value))
-                    }}
-                >
-                    <option value={JSON.stringify({name: "", studioId: null})}>
-                        Studio
-
-                    </option>
-                    <For each={studios()}>
-                        {studio => <option
-                            value={JSON.stringify(studio)}
-                            selected={filters.studio.studioId == studio.studioId}
-                        >
-                            {studio.name}
-                        </option>}
-                    </For>
-                </select>
-                <label>
-                    Released After
-                    <input
-                        type="date"
-                        value={filters.afterDate}
-                        onchange={(e) => setFilters("afterDate", e.target.value)}
+                <fieldset class={styles.wide}>
+                    <legend>Tags</legend>
+                    <MatchSwitch key="tagMatch" label="Film needs these tags:" />
+                    <div class={styles.tagsDisplay}>
+                        <For each={selectedTags()}>
+                            {tag => <div style={{ "view-transition-name": `--tag-${tag}` }}>
+                                <span>{tag}</span>
+                                <button type="button" aria-label={`Remove ${tag}`} onClick={() => withViewTransition(() =>
+                                    setFilters({ tags: selectedTags().filter(t => t !== tag) }))}>
+                                    <XIcon size={16} />
+                                </button>
+                            </div>}
+                        </For>
+                    </div>
+                    <Tags
+                        onClick={tag => withViewTransition(() => setFilters({ tags: [...selectedTags(), tag] }))}
+                        tags={tags().filter(t => !selectedTags().includes(t.tag)).map(t => t.tag)}
                     />
-                </label>
-                <label>
-                    Released Before
-                    <input
-                        type="date"
-                        value={filters.beforeDate}
-                        onchange={(e) => setFilters("beforeDate", e.target.value)}
-                    />
-                </label>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Rating</legend>
+                    {select("minRating", "At least", stars, true)}
+                    {select("maxRating", "At most", stars, true)}
+                </fieldset>
+                <fieldset>
+                    <legend>Release date</legend>
+                    {input("afterDate", "From", "date")}
+                    {input("beforeDate", "To", "date")}
+                </fieldset>
+                <fieldset>
+                    <legend>Date added</legend>
+                    {input("addedAfter", "From", "date")}
+                    {input("addedBefore", "To", "date")}
+                    {input("addedWithinDays", "In the last (days)", "number")}
+                </fieldset>
+                <fieldset>
+                    <legend>File</legend>
+                    {input("minDuration", "Min length (minutes)", "number")}
+                    {input("maxDuration", "Max length (minutes)", "number")}
+                    {input("minSize", "Min size (MB)", "number")}
+                    {input("maxSize", "Max size (MB)", "number")}
+                    {select("resolution", "Minimum resolution", [["720", "720p"], ["1080", "1080p"], ["2160", "4K"]])}
+                    {input("videoCodec", "Video codec (h264, hevc)", "text")}
+                    {input("audioCodec", "Audio codec (aac, ac3)", "text")}
+                    {input("extension", "File type (mkv, mp4)", "text")}
+                </fieldset>
             </div>
 
-            <Show when={state.showActors}>
+            <Show when={showActors()}>
                 <ActorSelector
                     allowAddActor={false}
-                    close={() => setState({ showActors: false })}
-                    handleSubmit={(actors) => {
-                        setState({ showActors: false })
-                        setFilters({ actors })
+                    close={() => setShowActors(false)}
+                    handleSubmit={chosen => {
+                        setShowActors(false)
+                        setFilters({ actorIds: chosen.map(a => a.actorId) })
                     }}
-                    initialActors={filters.actors}
+                    initialActors={actors()}
                 />
             </Show>
 
-            <button
-                class={styles.submitBtn}
-                onclick={handleClick}
-                disabled={(
-                    filters.actors.length + filters.tags.size === 0) 
-                    && !filters.studio.studioId
-                    && !filters.beforeDate
-                    && !filters.afterDate
-                }
-            >
-                SEARCH
-            </button>
+            <div class={styles.footer}>
+                <button type="button" class={styles.submitBtn} disabled={empty()}
+                    onClick={() => navigate("/movies/search?" + encodeFilmFilters(criteria()))}>
+                    Search
+                </button>
+                <input type="text" aria-label="Playlist name" placeholder="Playlist name"
+                    value={name()} onInput={e => setName(e.currentTarget.value)} />
+                <button type="button" class={styles.actionButton} disabled={empty() || !name().trim()}
+                    onClick={async () => {
+                        await save({
+                            playlistId: props.playlist?.playlistId,
+                            profileId: appState.profile.activeId,
+                            name: name().trim(),
+                            criteria: criteria()
+                        })
+                        navigate("/playlists")
+                    }}>
+                    {props.playlist ? "Save changes" : "Save as auto playlist"}
+                </button>
+                <Show when={!props.playlist}>
+                    <button type="button" class={styles.actionButton}
+                        onClick={() => setFilters(Object.fromEntries(Object.keys(filters).map(k => [k, undefined])))}>
+                        Clear
+                    </button>
+                </Show>
+            </div>
         </div>
     )
 }

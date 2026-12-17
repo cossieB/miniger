@@ -30,7 +30,7 @@ export function SavePlaylistBtn() {
                         await invoke('save_playlist', { path, files: state.sidePanel.list });
                 } catch (error) {
                     console.error(error);
-                    state.status.setStatus("Error saving playlist")
+                    state.status.error("Error saving playlist")
                 }
             }}
         >

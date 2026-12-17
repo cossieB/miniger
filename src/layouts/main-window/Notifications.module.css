@@ -1,0 +1,100 @@
+@layer layouts {
+    .busy {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        span {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .spinner {
+        flex: none;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .spinner { animation: none; }
+    }
+
+    .stack button,
+    .bell {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: none;
+        border: none;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .bell {
+        height: 100%;
+        padding: 0 0.75rem;
+    }
+
+    .stack {
+        position: fixed;
+        right: 0.5rem;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: min(28rem, calc(100vw - 1rem));
+        color: var(--paper-100);
+    }
+
+    .center {
+        max-height: 60vh;
+        overflow: auto;
+        background: var(--char-800);
+        border: 1px solid var(--char-600);
+        box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+
+        header {
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.5rem 0.75rem;
+
+            span { flex: 1; }
+        }
+
+        .card {
+            border-width: 1px 0 0;
+            box-shadow: none;
+        }
+    }
+
+    .card {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.65rem 0.75rem;
+        background: var(--char-800);
+        border: 1px solid var(--char-600);
+        box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+
+        >svg { flex: none; }
+
+        p {
+            flex: 1;
+            min-width: 0;
+            max-height: 8rem;
+            overflow: auto;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .info >svg { color: #3794ff; }
+    .warning >svg { color: #cca700; }
+    .error >svg { color: #f14c4c; }
+}

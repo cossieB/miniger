@@ -50,42 +50,95 @@
         }
     }
 
-    .dateGroup {
-        display: flex;
-        justify-content: space-around;
-        margin: 1.25rem 0;
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(27rem, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+
+        fieldset {
+            border: 1px solid var(--char-600);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            min-width: 0;
+        }
+
+        legend {
+            font-weight: 700;
+            padding: 0 0.35rem;
+        }
 
         label {
             display: flex;
+            justify-content: space-between;
             align-items: center;
+            gap: 0.75rem;
+            margin: 0.4rem 0;
 
-            input {
-                margin-left: 1.25rem;
+            input, select {
+                width: 10rem;
             }
         }
     }
 
-    .studioContainer {
-        margin-top: 1.25rem;
-        z-index: 500;
-        overflow: hidden;
-        transition: height 2s ease;
-        height: 0;
+    .wide {
+        grid-column: 1 / -1;
 
-        &.open {
-            height: auto;
+        span {
+            margin-left: 0.5rem;
+        }
+    }
+
+    .switch {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.5rem;
+
+        >span {
+            margin: 0 0.75rem 0 0;
+        }
+
+        button {
+            padding: 0.35rem 1rem;
+            cursor: pointer;
+            background: var(--char-800);
+            color: var(--paper-100);
+            border: 1px solid var(--char-600);
+
+            &[aria-checked="true"] {
+                background: var(--volt-fill-active);
+                color: var(--char-900);
+                font-weight: 700;
+            }
+        }
+    }
+
+    .footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1.25rem;
+    }
+
+    .playlists li {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0;
+
+        >a:first-child {
+            flex: 1;
         }
     }
 
     .submitBtn {
         display: flex;
         padding: 0.75rem;
-        width: 100%;
+        flex: 1 1 10rem;
         align-items: center;
         justify-content: center;
         background-color: var(--volt-fill-active);
         color: white;
-        margin-top: 1.25rem;
         border: none;
         cursor: pointer;
         color: var(--char-900);

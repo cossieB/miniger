@@ -36,6 +36,7 @@ export interface Film {
   metadata: string | null;
   path: string;
   profileId: number | null;
+  rating: number | null;
   releaseDate: string | null;
   studioId: number | null;
   title: string;
@@ -61,7 +62,16 @@ export interface Studio {
   website: string | null;
 }
 
+export interface AutoPlaylist {
+  playlistId: Generated<number>;
+  profileId: number;
+  name: string;
+  /** JSON encoded FilmFilters */
+  criteria: string;
+}
+
 export interface DB {
+  autoPlaylist: AutoPlaylist;
   actor: Actor;
   actorFilm: ActorFilm;
   appSetting: AppSetting;

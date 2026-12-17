@@ -26,7 +26,7 @@ export const createStudio = action(async (studio: string | Omit<TStudio, "studio
         return json(s, {revalidate})
     }
     catch (error) {
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, {revalidate: []});
     }
 })
@@ -37,7 +37,7 @@ export const updateStudio = action(async (s: OptionalExcept<TStudio, "studioId">
         const studio = await studioRepo.editStudio(rest, studioId)
         return json(studio, {revalidate})
     } catch (error) {
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, {revalidate: []});
     }
 })
@@ -47,7 +47,7 @@ export const deleteStudios = action(async (studioIds: number[], revalidate: stri
         await studioRepo.deleteStudios(studioIds)
         return json(undefined, {revalidate})
     } catch (error) {
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, {revalidate: []});        
     }
 })

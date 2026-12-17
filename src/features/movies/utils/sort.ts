@@ -5,6 +5,7 @@ export type MovieItem = MovieData[number];
 
 export type SortKey =
     | 'title'
+    | 'rating'
     | 'releaseDate'
     | 'path'
     | 'studioName'
@@ -29,6 +30,7 @@ function extractValue(item: MovieItem, key: SortKey): string | number | null {
         case 'path':
         case 'studioName':
         case 'releaseDate':
+        case 'rating':
             return item[key] ?? null;
 
         case 'dateAdded':

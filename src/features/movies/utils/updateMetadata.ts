@@ -38,10 +38,10 @@ export async function updateMetadata(videos: {
     } catch (error) {
         // e.g. "ffprobe is not installed" (Rust rejects with an { message } object)
         console.error(error)
-        state.status.setStatus(errorMessage(error))
+        state.status.error(errorMessage(error))
         return false
     }
-    state.status.setStatus("Updating database")
+    state.status.progress("Updating database")
     const arr = result.map(x => ({
         filmId: x.filmId,
         metadata: JSON.stringify({
@@ -54,7 +54,7 @@ export async function updateMetadata(videos: {
         })
     }))
     if (arr.length == 0) {
-        state.status.setStatus("✓ Updated metadata", true)
+        state.status.info("Updated metadata")
         return true
     }
     try {
@@ -65,12 +65,12 @@ export async function updateMetadata(videos: {
             await sql`WITH meta(film_id, metadata) AS (VALUES ${rows})
                 UPDATE film SET metadata = meta.metadata FROM meta WHERE film.film_id = meta.film_id`.execute(db)
         }
-        state.status.setStatus("✓ Updated metadata", true)
+        state.status.info("Updated metadata")
         refetchFilms()
         return true
     } catch (error) {
         console.error(error)
-        state.status.setStatus("Failure")
+        state.status.error("Couldn't save the metadata to the database")
         return false
     }
 }

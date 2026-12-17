@@ -9,6 +9,7 @@ import Inaccessible from "./routes/Inaccessible";
 import { Home } from "./routes/Home";
 import { Costars } from "./routes/Costars";
 import { Search } from "./routes/Search";
+import { Playlists, PlaylistMovies } from "./routes/Playlists";
 import { Profiles } from "./routes/Profiles";
 import { Thumbnails } from "./routes/Thumbs";
 import Transcode from "./routes/Transcode";
@@ -59,6 +60,10 @@ render(() => (
                     preload={args => void getFilms({ studioId: getId(args.params.studio!, "/studios") })}
                 />
                 <Route
+                    path="/playlists/:id"
+                    component={(props: RouteSectionProps) => <PlaylistMovies id={Number(props.params.id)} />}
+                />
+                <Route
                     path="/inaccessible"
                     component={Inaccessible}
                     preload={() => void getInaccessible()}
@@ -66,8 +71,7 @@ render(() => (
                 <Route
                     path="/search"
                     component={(props: RouteSectionProps) => {
-                        const filters = decodeFilmFilters(new URLSearchParams(props.location.search))
-                        return <Movies fetcher={() => getFilms(filters)} />
+                        return <Movies fetcher={() => getFilms(decodeFilmFilters(new URLSearchParams(props.location.search)))} />
                     }}
                 />
             </Route>
@@ -90,6 +94,7 @@ render(() => (
             <Route path="/profiles" component={Profiles} />
             <Route path="/play" component={VideoPlayer} />
             <Route path="/search" component={Search} />
+            <Route path="/playlists" component={Playlists} />
         </Route>
         <Route path="/settings" component={Settings} />
         <Route path="/convert" component={Convert} />
@@ -101,6 +106,7 @@ render(() => (
         <Route path="/tmdb" component={TMDB} />
 
         {/* Redirects */}
+        <Route path="/movies/playlists" component={() => <Navigate href="/playlists" />} />
         <Route path="/movies/actors" component={() => <Navigate href="/actors" />} />
         <Route path="/movies/studios" component={() => <Navigate href="/studios" />} />
         <Route path={"/movies/tags"} component={() => <Navigate href="/tags" />} />

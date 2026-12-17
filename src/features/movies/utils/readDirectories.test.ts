@@ -21,13 +21,13 @@ describe("readDirectories", () => {
         })
         const files = await readDirectories(["/one", "/offline", "/two"])
         expect(files?.map(f => f.path)).toEqual(["/one/a.mp4", "/two/a.mp4"])
-        expect(state.status.message).toContain("/offline")
-        expect(state.status.message).not.toContain("[object Object]")
+        expect(state.status.items.at(-1)?.message).toContain("/offline")
+        expect(state.status.items.at(-1)?.message).not.toContain("[object Object]")
     })
 
     it("reports success when every folder is readable", async () => {
         invoke.mockResolvedValue([])
         await readDirectories(["/one"])
-        expect(state.status.message).toContain("✓")
+        expect(state.status.busy).toBe("")
     })
 })

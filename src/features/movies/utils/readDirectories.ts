@@ -10,7 +10,7 @@ export async function readDirectories(dirs?: string[]) {
         if (selections == null) return null;
         directories = selections;
     }
-    state.status.setStatus("Scanning for new files")
+    state.status.progress("Scanning for new files")
     const files: PlaylistFile[] = []
 
     const unreachable: string[] = []
@@ -27,9 +27,9 @@ export async function readDirectories(dirs?: string[]) {
         }
     }
     if (unreachable.length > 0)
-        state.status.setStatus(`⚠ Skipped ${unreachable.length} unreachable folder${unreachable.length > 1 ? "s" : ""}: ${unreachable.join(", ")}`, true)
+        state.status.warn(`Skipped ${unreachable.length} unreachable folder${unreachable.length > 1 ? "s" : ""}: ${unreachable.join(", ")}`)
     else
-        state.status.setStatus("✓ Scanning for new files", true)
+        state.status.clear()
     return files;
 }
 

@@ -2,12 +2,12 @@ import { batch, For, Show, Suspense } from "solid-js";
 import { state, type PlaylistFile } from "~/state";
 import { invoke } from "@tauri-apps/api/core";
 import { createAsync, useAction, useBeforeLeave, useNavigate } from "@solidjs/router";
-import { addFilesToDatabase, editFilm, deleteFilmsByPaths, moveFilmsToProfile } from "../api";
+import { addFilesToDatabase, editFilm, deleteFilmsByPaths, moveFilmsToProfile, rateFilms } from "../api";
 import { ProfileIcon } from "~/features/profiles/components/ProfileIcon";
 import type { TActor } from "~/datatypes";
 import { createTempPlaylist } from "~/features/movies/utils/createTempPlaylist";
 import { enc } from "~/utils/encodeDecode";
-import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
+import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, StarIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
 import { confirm, open } from "@tauri-apps/plugin-dialog";
 import { exists, rename, writeTextFile } from "@tauri-apps/plugin-fs";
 import { BaseDirectory, join, sep } from "@tauri-apps/api/path";
@@ -55,6 +55,7 @@ export default function MoviesContextMenu(props: P) {
     const deleteAction = useAction(deleteFilmsByPaths)
     const updateAction = useAction(editFilm)
     const moveAction = useAction(moveFilmsToProfile)
+    const rateAction = useAction(rateFilms)
     const otherProfiles = () => state.profile.list.filter(p => p.profileId !== state.profile.activeId)
 
     useBeforeLeave((e) => {
@@ -112,13 +113,33 @@ export default function MoviesContextMenu(props: P) {
                         }
                         catch (error) {
                             console.error(error)
-                            state.status.setStatus("File Not Found")
+                            state.status.error("File Not Found")
                         }
                     }}
                     icon={<FilePlayIcon />}
                 >
                     Open With Default Player
                 </ContextMenu.Item>
+                <Show when={data()}>
+                    <ContextMenu.SubMenu label="Rate" icon={<StarIcon />}>
+                        <For each={[5, 4, 3, 2, 1, null]}>
+                            {rating =>
+                                <ContextMenu.Item
+                                    onClick={async () => {
+                                        // the side panel has no selection when you right-click a single item
+                                        const selected = props.getSelectedFilms()
+                                        const films = selected.some(f => f.path === props.contextMenu.data.path)
+                                            ? selected : [props.contextMenu.data]
+                                        await rateAction(films.map(f => f.path), rating)
+                                        props.contextMenu.close()
+                                    }}
+                                >
+                                    {rating ? "★".repeat(rating) : "Clear rating"}
+                                </ContextMenu.Item>
+                            }
+                        </For>
+                    </ContextMenu.SubMenu>
+                </Show>
                 <Show when={tags().length > 0}>
                     <ContextMenu.SubMenu label="More From Genre" icon={<TagIcon />} >
                         <For each={tags()}>
@@ -231,7 +252,7 @@ export default function MoviesContextMenu(props: P) {
                                             .filter((id): id is number => id !== undefined)
                                         if (ids.length === 0) return
                                         await moveAction(ids, profile.profileId)
-                                        state.status.setStatus(`Moved ${ids.length} title${ids.length == 1 ? "" : "s"} to ${profile.name}`, true)
+                                        state.status.info(`Moved ${ids.length} title${ids.length == 1 ? "" : "s"} to ${profile.name}`)
                                         props.contextMenu.close()
                                     }}
                                 >
@@ -253,7 +274,7 @@ export default function MoviesContextMenu(props: P) {
                             if (oldPath == newPath) return;
                             // rename() silently replaces an existing file, so look first
                             if (await exists(newPath)) {
-                                state.status.setStatus(`"${segment}" already exists in that folder. Nothing was moved.`, true)
+                                state.status.warn(`"${segment}" already exists in that folder. Nothing was moved.`)
                                 return
                             }
                             await rename(oldPath, newPath)
@@ -265,14 +286,14 @@ export default function MoviesContextMenu(props: P) {
                                 if (!updated) {
                                     // editFilm swallows its own errors; keep disk and database in agreement
                                     await rename(newPath, oldPath)
-                                    state.status.setStatus("Could not update the database, so the file was not moved.")
+                                    state.status.error("Could not update the database, so the file was not moved.")
                                     return
                                 }
                             }
                             props.contextMenu.close()
                         }
                         catch (error) {
-                            state.status.setStatus(String(error))
+                            state.status.error(String(error))
                             writeTextFile("logs.txt", String(error), {
                                 append: true,
                                 baseDir: BaseDirectory.AppData
@@ -313,12 +334,12 @@ export default function MoviesContextMenu(props: P) {
                                 paths: selections.map(item => item.path),
                             })
                             if (paths.length != selections.length)
-                                state.status.setStatus("Some items could not be moved to Recycle Bin")
+                                state.status.warn("Some items could not be moved to Recycle Bin")
                             await deleteAction(paths)
                             props.contextMenu.close()
                         }
                         catch (error: any) {
-                            state.status.setStatus(error.message)
+                            state.status.error(error.message)
                         }
                     }}
                 >

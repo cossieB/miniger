@@ -35,6 +35,17 @@ export const getMoviesByCostars = profileQuery(async (profileId: number, actorA:
     return filmRepo.moviesByCostars(actorAId, actorBId, profileId);
 }, "costarMovies")
 
+export const rateFilms = action(async (paths: string[], rating: number | null) => {
+    try {
+        await filmRepo.setRatingByPaths(paths, rating)
+        return json(undefined, { revalidate: [getFilms.key, getFilm.key, getFilmByPath.key] })
+    }
+    catch (error) {
+        state.status.error(String(error))
+        throw json(undefined, { revalidate: [] });
+    }
+})
+
 export function refetchFilms() {
     return revalidate(getFilms.key)
 }
@@ -46,7 +57,7 @@ export const editFilm = action(async (f: filmRepo.UpdateFilmInput & { filmId: nu
         return json(film, { revalidate })
     }
     catch (error) {
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
     }
 })
 
@@ -65,13 +76,13 @@ export const addFilesToDatabase = action(async (files: filmRepo.NewFilm[], reval
                 .map(f => ({ path: f.path, profileId: f.profileId ?? fallback }))
             const elsewhere = await filmRepo.countInOtherProfiles(skipped)
             if (elsewhere > 0)
-                state.status.setStatus(`${elsewhere} file${elsewhere == 1 ? "" : "s"} skipped: already in another profile`, true)
+                state.status.warn(`${elsewhere} file${elsewhere == 1 ? "" : "s"} skipped: already in another profile`)
         }
         return json(res, { revalidate })
     }
     catch (error) {
         console.log(error);
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, { revalidate: [] });
     }
 })
@@ -84,7 +95,7 @@ export const deleteFilmsByPaths = action(async (selection: { path: string }[] | 
     }
     catch (error) {
         console.error(error);
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, { revalidate: [] });
     }
 })
@@ -96,7 +107,7 @@ export const deleteFilmsByIds = action(async (filmIds: number[], revalidate: str
     } 
     catch (error) {
         console.error(error);
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, { revalidate: [] });
     }
 })
@@ -111,7 +122,7 @@ export const moveFilmsToProfile = action(async (filmIds: number[], profileId: nu
     }
     catch (error) {
         console.error(error);
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, { revalidate: [] });
     }
 })

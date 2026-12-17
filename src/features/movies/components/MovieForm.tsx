@@ -1,3 +1,4 @@
+import { StarRating } from "~/components/StarRating";
 import { DialogForm } from "~/components/dialog/DialogForm";
 import { state } from "~/state";
 import type { FilmDialog } from "~/state/dialog";
@@ -31,6 +32,7 @@ export function MovieForm(props: Props) {
         actors: data() ? JSON.parse(data()?.actors!) as TActor[] : [],
         tags: data() ? JSON.parse(data()?.tags!) as string[] : [],
         releaseDate: data()?.releaseDate,
+        rating: data()?.rating ?? null,
     })
 
     createEffect(() => {
@@ -41,6 +43,7 @@ export function MovieForm(props: Props) {
             actors: d ? JSON.parse(d?.actors!) as TActor[] : [],
             tags: d ? JSON.parse(d?.tags!) as string[] : [],
             releaseDate: d?.releaseDate,
+            rating: d?.rating ?? null,
         })
     })
 
@@ -92,6 +95,9 @@ export function MovieForm(props: Props) {
                             onChange={e => setFilm({ releaseDate: e.currentTarget.value ?? null })}
                         />
                     </label>
+                </div>
+                <div>
+                    Rating: <StarRating value={film.rating} onChange={rating => setFilm({ rating })} />
                 </div>
                 <div>
                     <button

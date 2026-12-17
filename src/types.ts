@@ -22,6 +22,7 @@ export type MovieData = {
         };
     } | null;
     title: string;
+    rating: number | null;
     releaseDate: string | null;
     path: string;
     dateAdded: string;

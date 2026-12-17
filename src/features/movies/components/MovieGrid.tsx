@@ -18,7 +18,7 @@ const dir = await join(await appDataDir(), "images", "thumbs")
 export function MovieGrid() {
     const { addThumbnail, cacheBuster } = useGetThumbnails()
     const { setParentRef, rowVirtualizer, selections, contextMenu } = useMovieGridContext()
-    const {data} = useMovieDataContext()
+    const { data } = useMovieDataContext()
     return (
         <div
             ref={elem => {
@@ -90,7 +90,7 @@ type P = {
 function Row(props: P) {
     const navigate = useNavigate()
     const { columns, setContextMenu, selections } = useMovieGridContext()
-    const {data} = useMovieDataContext()
+    const { data } = useMovieDataContext()
     const startIdx = createMemo(() => props.virtualRow.index * columns());
     const rowItems = createMemo(() => (data().slice(startIdx(), startIdx() + columns())));
     const j = (i: number) => props.virtualRow.index * columns() + i
@@ -164,6 +164,10 @@ function Row(props: P) {
                         </div>
                         <span class={styles.title}>
                             {film.title}
+                        </span>
+                        <span aria-label={film.rating ? `Rated ${film.rating} of 5` : "Not rated"}>
+                            {"★".repeat(film.rating ?? 0)}
+                            {"☆".repeat(5 - (film.rating ?? 0))}
                         </span>
                     </div>
                 )}

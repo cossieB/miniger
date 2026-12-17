@@ -1,7 +1,7 @@
 import z from "zod"
 
 const SortCriterionSchema = z.array(z.object({
-    id: z.enum(["title", "releaseDate", "path", "studioName", "dateAdded", "duration", "size", "bit_rate"]).catch("title"),
+    id: z.enum(["title", "rating", "releaseDate", "path", "studioName", "dateAdded", "duration", "size", "bit_rate"]).catch("title"),
     desc: z.boolean().default(false)
 })).default([]).catch([])
 

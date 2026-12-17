@@ -5,6 +5,7 @@ import type { TActor, TFilm, TStudio } from "~/datatypes"
 import { ImageEditor } from "~/components/tables/ImageEditor"
 import type { OptionalExcept } from "~/lib/utilityTypes"
 import { CheckboxCell } from "~/components/tables/CheckboxCell"
+import { StarRatingCell } from "~/components/tables/StarRating"
 
 const features = tableFeatures({
     columnSizingFeature,
@@ -38,7 +39,8 @@ export const {
         SelectCell,
         AsyncSelectCell,
         ImageEditor,
-        CheckboxCell
+        CheckboxCell,
+        StarRatingCell
     }
 })
 

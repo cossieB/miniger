@@ -7,7 +7,7 @@ import { useMovieDataContext } from '../hooks/useMovieDataContext';
 import { movieGridSort, setMovieGridSort } from '../contexts/MovieDataContext';
 import { debounce } from '~/lib/debounce';
 
-const keys = ['title', 'releaseDate', 'path', 'studioName', 'dateAdded', 'duration', 'size', 'bit_rate'] as SortKey[]
+const keys = ['title', 'rating', 'releaseDate', 'path', 'studioName', 'dateAdded', 'duration', 'size', 'bit_rate'] as SortKey[]
 
 export function SortWrapper() {
     const { search, setSearch } = useMovieDataContext()

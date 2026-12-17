@@ -115,7 +115,7 @@ function SearchResult(props: Props) {
                 return
             }
             console.error(error)
-            state.status.setStatus("Error saving: " + error)
+            state.status.error("Error saving: " + error)
         }
         finally {
             props.setIsSaving(false)

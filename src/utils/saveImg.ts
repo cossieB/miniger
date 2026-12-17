@@ -14,7 +14,7 @@ export async function saveImg(file: File, folder: ImgSubfolder, id: string | num
         return true
     }
     catch (error) {
-        state.status.setStatus("Error updating image: " + String(error))
+        state.status.error("Error updating image: " + String(error))
         return false
     }
 }

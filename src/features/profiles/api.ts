@@ -68,7 +68,7 @@ export async function switchProfile(profileId: number) {
     }
     catch (error) {
         console.error(error)
-        state.status.setStatus("Couldn't remember the selected profile: " + String(error), true)
+        state.status.error("Couldn't remember the selected profile: " + String(error))
     }
 }
 

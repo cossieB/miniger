@@ -61,6 +61,7 @@ export function createTestDb() {
         db,
         sqlite,
         /** Runs the profiles migration (kept separate so tests can seed pre-profile data first). */
-        migrateProfiles: () => sqlite.exec(readFileSync(path.join(migrationsDir, "002_profiles.sql"), "utf8")),
+        migrateProfiles: () => ["002_profiles.sql", "003_ratings_playlists.sql"]
+            .forEach(file => sqlite.exec(readFileSync(path.join(migrationsDir, file), "utf8"))),
     }
 }

@@ -16,7 +16,11 @@ getAllWindows().then(windows => {
     const mainWindow = windows.find(w => w.label === "main")!
 
     mainWindow.listen<string>("set-status", e => {
-        state.status.setStatus(e.payload)
+        // the backend sends plain strings: "✔️ done", "Working... 40%" or a failure
+        const message = e.payload
+        if (message.startsWith("✔")) state.status.info(message.replace(/^✔\uFE0F?\s*/, ""))
+        else if (/(\.{3}|%)$/.test(message)) state.status.progress(message)
+        else state.status.error(message)
     })
 
     // A JS listener on close-requested stops Tauri from closing the window by itself,

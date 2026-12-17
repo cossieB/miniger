@@ -1,5 +1,6 @@
-import { A, useLocation, useNavigate } from "@solidjs/router"
+import { A, createAsync, useLocation, useNavigate } from "@solidjs/router"
 import { type Accessor, For, Show, createMemo } from "solid-js"
+import { getPlaylists } from "~/features/playlists/api"
 import titleCase from "../../lib/titleCase"
 import { deco } from "~/utils/encodeDecode"
 import { ChevronRightIcon, HouseIcon } from "lucide-solid"
@@ -35,7 +36,15 @@ type P = {
 
 function Crumb(props: P) {
     const segment = deco(props.segment)
-    const decoded = typeof segment === "string" ? segment : segment.display;
+    // only our encoded {display, id} objects have a label; "3" or "1917" also parse as JSON
+    const decoded = typeof segment === "object" && segment?.display
+        ? segment.display
+        : decodeURIComponent(props.segment)
+    const playlists = createAsync(() => getPlaylists())
+    // a playlist's URL holds its id, so look up the name to show
+    const playlistName = () => props.segments()[props.i() - 1] === "playlists"
+        ? playlists.latest?.find(p => String(p.playlistId) === decoded)?.name
+        : undefined
     // "/movies" is the library of whichever profile is active
     const display = () => props.i() === 1 && decoded.toLowerCase() === "movies"
         ? state.profile.active()?.name ?? decoded
@@ -45,7 +54,7 @@ function Crumb(props: P) {
         <>
             <li>
                 <A href={props.segments().slice(0, props.i() + 1).join("/")} >
-                    {titleCase(display())}
+                    {playlistName() ?? titleCase(display())}
                 </A>
             </li>
             <Show when={props.i() < props.segments().length - 1}>

@@ -24,7 +24,7 @@ export const addActor = action(async (partialActor: string | Omit<TActor, 'actor
     }
     catch (error) {
         console.error(error);
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, { revalidate: [] });
     }
 })
@@ -38,7 +38,7 @@ export const editActor = action(async (a: OptionalExcept<TActor, 'actorId'>, rev
     }
     catch (error) {
         console.error(error);
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, { revalidate: [] });
     }
 })
@@ -54,7 +54,7 @@ export const removeActors = action(async (actorIds: number[], revalidate: string
         return json(undefined, { revalidate })
     }
     catch (error) {
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
         throw json(undefined, { revalidate: [] })
     }
 })

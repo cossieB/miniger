@@ -13,6 +13,6 @@ export async function createTempPlaylist(files: {title: string, path: string}[])
         })
         await openPath(path)
     } catch (error) {
-        state.status.setStatus(String(error))
+        state.status.error(String(error))
     }
 }

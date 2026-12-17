@@ -28,7 +28,7 @@ export async function loadPlaylist() {
         })));
     }
     catch (error) {
-        state.status.setStatus(error as string);
+        state.status.error(error as string);
     }
 };
 

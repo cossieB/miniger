@@ -7,6 +7,7 @@ import type { MovieData } from "~/types";
 import { secondsToTime } from "~/utils/conversions";
 import { createAppColumnHelper } from "~/utils/createTable";
 import { getFilm, getFilms } from "../../api";
+import { StarRatingCell } from "~/components/tables/StarRating";
 
 const columnHelper = createAppColumnHelper<MovieData[number]>();
 
@@ -80,6 +81,20 @@ export const columns = columnHelper.columns([
                 }} />
             );
         },
+    }),
+    columnHelper.accessor("rating", {
+        header: "Rating",
+        size: 120,
+        sortFn: "basic",
+        sortUndefined: "last",
+        sortDescFirst: true,
+        cell: props => (
+            <StarRatingCell
+                onChange={async rating => {
+                    await props.table.options.meta!.updateFilm!({ rating, filmId: props.row.original.filmId })
+                }}
+            />
+        )
     }),
     columnHelper.accessor("releaseDate", {
         header: "Released",

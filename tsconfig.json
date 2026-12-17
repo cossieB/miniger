@@ -28,6 +28,6 @@
     "verbatimModuleSyntax": true
   },
   "include": ["src"],
-  "exclude": ["src/test", "src/**/profiles.test.ts"],
+  "exclude": ["src/test", "src/**/profiles.test.ts", "src/**/playlists.test.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

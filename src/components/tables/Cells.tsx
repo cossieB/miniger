@@ -38,7 +38,7 @@ export function TextCell(props: Props) {
         }
         catch (error) {
             console.error(error)
-            state.status.setStatus(String(error))
+            state.status.error(String(error))
             setValue(oldVal)
         }
         finally {

@@ -1,4 +1,4 @@
-import { sql } from "kysely";
+import { sql, type RawBuilder, type SqlBool } from "kysely";
 import type { TFilm } from "~/datatypes";
 import { db } from "~/kysely/database";
 
@@ -19,6 +19,7 @@ export const filmsQuery = db
         "film.metadata",
         "film.tmdbId",
         "film.profileId",
+        "film.rating",
         
         // Tags
         eb.selectFrom("filmTag")
@@ -47,43 +48,91 @@ export const filmsQuery = db
 export type FilmFilters = {
     /** Only films belonging to this profile. Not part of the search URL. */
     profileId?: number
+    /** Whether a film must meet all of the criteria below (default) or any one of them */
+    match?: "all" | "any"
+    /** Whether a film needs all of the selected tags (default) or any one of them */
+    tagMatch?: "all" | "any"
     actorIds?: number[]
     tags?: string[]
     studioId?: number | null
-    afterDate?: string | null;
-    beforeDate?: string | null;    
+    afterDate?: string | null
+    beforeDate?: string | null
+    addedAfter?: string
+    addedBefore?: string
+    addedWithinDays?: number
+    minRating?: number
+    maxRating?: number
+    /** minutes */
+    minDuration?: number
+    maxDuration?: number
+    /** megabytes */
+    minSize?: number
+    maxSize?: number
+    resolution?: "720" | "1080" | "2160"
+    videoCodec?: string
+    audioCodec?: string
+    /** file extension without the dot */
+    extension?: string
+}
+
+const RESOLUTIONS = { "720": [1280, 720], "1080": [1920, 1080], "2160": [3840, 2160] } as const
+
+/** One SQL condition per criterion that is set. A from/to pair counts as a single criterion. */
+function conditions(f: FilmFilters) {
+    const list: RawBuilder<SqlBool>[] = []
+    const range = (column: RawBuilder<unknown>, min: unknown, max: unknown) => {
+        const parts: RawBuilder<SqlBool>[] = []
+        if (min !== undefined && min !== null && min !== "") parts.push(sql<SqlBool>`${column} >= ${min}`)
+        if (max !== undefined && max !== null && max !== "") parts.push(sql<SqlBool>`${column} <= ${max}`)
+        if (parts.length) list.push(sql<SqlBool>`(${sql.join(parts, sql` AND `)})`)
+    }
+    const stream = (where: RawBuilder<unknown>) => sql<SqlBool>`EXISTS (
+        SELECT 1 FROM json_each(film.metadata, '$.streams') AS s WHERE ${where})`
+
+    if (f.actorIds?.length) list.push(sql<SqlBool>`(
+        SELECT COUNT(*) FROM actor_film WHERE actor_film.film_id = film.film_id
+        AND actor_film.actor_id IN (${sql.join(f.actorIds)})) = ${f.actorIds.length}`)
+    if (f.tags?.length) list.push(sql<SqlBool>`(
+        SELECT COUNT(*) FROM film_tag WHERE film_tag.film_id = film.film_id
+        AND film_tag.tag IN (${sql.join(f.tags)})) >= ${f.tagMatch === "any" ? 1 : f.tags.length}`)
+    if (f.studioId) list.push(sql<SqlBool>`film.studio_id IS ${f.studioId}`)
+
+    range(sql`film.release_date`, f.afterDate, f.beforeDate)
+    // date_added is stored as a UTC timestamp; the dates picked by the user are local days
+    range(sql`date(film.date_added, 'localtime')`, f.addedAfter, f.addedBefore)
+    if (f.addedWithinDays) list.push(sql<SqlBool>`film.date_added >= datetime('now', ${`-${f.addedWithinDays} days`})`)
+    range(sql`film.rating`, f.minRating, f.maxRating)
+    range(sql`json_extract(film.metadata, '$.format.duration') / 60.0`, f.minDuration, f.maxDuration)
+    range(sql`json_extract(film.metadata, '$.format.size') / 1000000.0`, f.minSize, f.maxSize)
+
+    if (f.resolution) {
+        // either dimension qualifies, so widescreen crops (1920x800) still count as 1080p
+        const [width, height] = RESOLUTIONS[f.resolution]
+        list.push(stream(sql`json_extract(s.value, '$.codec_type') = 'video'
+            AND (json_extract(s.value, '$.width') >= ${width} OR json_extract(s.value, '$.height') >= ${height})`))
+    }
+    for (const [type, codec] of [["video", f.videoCodec], ["audio", f.audioCodec]]) {
+        if (codec) list.push(stream(sql`json_extract(s.value, '$.codec_type') = ${type}
+            AND lower(json_extract(s.value, '$.codec_name')) = ${codec.toLowerCase()}`))
+    }
+    const ext = f.extension?.replace(/^\./, "").toLowerCase()
+    if (ext) list.push(sql<SqlBool>`substr(lower(film.path), ${-(ext.length + 1)}) = ${"." + ext}`)
+
+    return list
 }
 
 export function findFilms(filters: FilmFilters = {}) {
+    const list = conditions(filters)
     return filmsQuery
         .$if(filters.profileId !== undefined, qb => qb.where("film.profileId", "=", filters.profileId!))
-        .$if(!!filters.afterDate, qb => qb.where("film.releaseDate", ">=", filters.afterDate!))
-        .$if(!!filters.beforeDate, qb => qb.where("film.releaseDate", "<=", filters.beforeDate!))
-        .$if(!!filters.studioId, (qb) => qb.where("film.studioId", "=", filters.studioId!))
-
-        .$if(!!filters.tags?.length, (qb) =>
-            qb.where(
-                "film.filmId",
-                "in",
-                db.selectFrom("filmTag")
-                    .select("filmTag.filmId")
-                    .where("filmTag.tag", "in", filters.tags!)
-                    .groupBy("filmTag.filmId")
-                    .having(sql`COUNT(DISTINCT tag)`, "=", filters.tags!.length)
-            )
-        )
-        .$if(!!filters.actorIds?.length, (qb) =>
-            qb.where(
-                "film.filmId",
-                "in",
-                db.selectFrom("actorFilm")
-                    .select("actorFilm.filmId")
-                    .where("actorFilm.actorId", "in", filters.actorIds!)
-                    .groupBy("actorFilm.filmId")
-                    .having(sql`COUNT(DISTINCT actor_id)`, "=", filters.actorIds!.length)
-            )
-        )
+        .$if(list.length > 0, qb => qb.where(eb => filters.match === "any" ? eb.or(list) : eb.and(list)))
         .execute()
+}
+
+export async function setRatingByPaths(paths: string[], rating: number | null) {
+    for (let i = 0; i < paths.length; i += 500) {
+        await db.updateTable("film").set({ rating }).where("path", "in", paths.slice(i, i + 500)).execute()
+    }
 }
 
 export async function filmsByPath(path: string) {

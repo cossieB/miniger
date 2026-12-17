@@ -19,7 +19,7 @@ export async function readSession() {
     // the library queries need to know the active profile before the first page loads
     await loadProfiles().catch(error => {
         console.error(error)
-        state.status.setStatus("Couldn't load profiles: " + String(error))
+        state.status.error("Couldn't load profiles: " + String(error))
     })
     try {
         const [content] = await Promise.all([
@@ -56,7 +56,7 @@ async function readWatchJson() {
         return await readWatchedFolders(folders)
     } catch (error) {
         console.error(error);
-        state.status.setStatus(errorMessage(error))
+        state.status.error(errorMessage(error))
     }
 }
 
@@ -66,11 +66,11 @@ export function useWatchJson() {
         try {
             const files = await readWatchJson()
             if (!files?.length) return
-            state.status.setStatus("Reading files....")
+            state.status.progress("Reading files....")
             // on failure the status already holds the reason, so don't wipe it
             if (await action(files)) state.status.clear()
         } catch (error) {
-            state.status.setStatus(errorMessage(error))
+            state.status.error(errorMessage(error))
         }
     })
 }

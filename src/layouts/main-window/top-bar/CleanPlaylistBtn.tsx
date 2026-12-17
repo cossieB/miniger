@@ -13,7 +13,7 @@ export function CleanPlaylistBtn() {
                     const filtered: any = await invoke('cleanup_playlist', { playlist: state.sidePanel.list });
                     state.sidePanel.setFiles(filtered);
                 } catch (error) {
-                    state.status.setStatus(errorMessage(error), true)
+                    state.status.error(errorMessage(error))
                 }
             }}
         >
