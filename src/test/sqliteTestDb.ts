@@ -43,7 +43,7 @@ class NodeSqliteDriver implements Driver {
     async destroy() { }
 }
 
-/** A fresh in-memory database with every migration applied, wrapped like the app's `db`. */
+/** A fresh in-memory database built from the app's schema, wrapped like the app's `db`. */
 export function createTestDb() {
     const sqlite = new DatabaseSync(":memory:")
     sqlite.exec("PRAGMA foreign_keys=ON")
@@ -60,8 +60,5 @@ export function createTestDb() {
     return {
         db,
         sqlite,
-        /** Runs the profiles migration (kept separate so tests can seed pre-profile data first). */
-        migrateProfiles: () => ["002_profiles.sql", "003_ratings_playlists.sql"]
-            .forEach(file => sqlite.exec(readFileSync(path.join(migrationsDir, file), "utf8"))),
     }
 }

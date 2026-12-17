@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest"
 import { createTestDb } from "~/test/sqliteTestDb"
 
 const test = createTestDb()
-test.migrateProfiles()
 vi.mock("~/kysely/database", () => ({ db: test.db }))
 
 const { findFilms } = await import("./filmsRepository")

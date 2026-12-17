@@ -51,8 +51,8 @@ export function ProfileSwitcher() {
                 <span>{state.profile.active()?.name ?? "Profile"}</span>
                 <ChevronDownIcon class={styles.chevron} classList={{ [styles.flipped]: isOpen() }} size={14} />
             </button>
-            <Show when={isOpen()}>
-                <ul role="listbox" aria-label="Profiles">
+            
+                <ul role="listbox" aria-label="Profiles" classList={{[styles.expanded]: isOpen()}}>
                     <For each={state.profile.list}>
                         {profile =>
                             <li
@@ -75,8 +75,7 @@ export function ProfileSwitcher() {
                             <span>Manage profiles</span>
                         </A>
                     </li>
-                </ul>
-            </Show>
+                </ul>            
         </div>
     )
 }

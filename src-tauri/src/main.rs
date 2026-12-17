@@ -41,6 +41,8 @@ fn main() {
             commands::load_directory,
             commands::open_explorer,
             commands::convert_playlist,
+            commands::open_in_default_player,
+            commands::move_file,
             commands::generate_thumbnails,
             commands::get_metadata,
             commands::recycle,

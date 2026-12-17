@@ -1,33 +1,23 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
+  "description": "Capability for the app's own windows. Keep it minimal: it is what a compromised webview could do.",
   "windows": [
     "*"
   ],
   "permissions": [
-    "core:app:default",
     "core:event:default",
-    "core:image:default",
-    "core:menu:default",
     "core:path:default",
-    "core:resources:default",
-    "core:tray:default",
-    "core:webview:allow-create-webview-window",
     "core:window:default",
     "core:window:allow-close",
     "core:window:allow-destroy",
-    "core:window:allow-hide",
-    "core:window:allow-set-enabled",
-    "core:window:allow-show",
-    "dialog:allow-ask",
     "dialog:allow-confirm",
+    "dialog:allow-message",
     "dialog:allow-open",
     "dialog:allow-save",
-    "dialog:default",
     "fs:default",
     {
-      "identifier": "fs:write-files",
+      "identifier": "fs:allow-stat",
       "allow": [
         {
           "path": "$APPDATA/**/*"
@@ -35,53 +25,37 @@
       ]
     },
     {
-      "identifier": "fs:read-files",
+      "identifier": "fs:allow-write-text-file",
       "allow": [
         {
-          "path": "$APPDATA/**/*"
+          "path": "$APPDATA/*.json"
+        },
+        {
+          "path": "$APPDATA/*.txt"
         }
       ]
     },
     {
-      "identifier": "fs:allow-exists",
+      "identifier": "fs:allow-write-file",
       "allow": [
         {
-          "path": "**/*"
+          "path": "$APPDATA/images/**/*"
         }
       ]
     },
     {
-      "identifier": "fs:allow-rename",
+      "identifier": "fs:allow-remove",
       "allow": [
         {
-          "path": "**/*"
+          "path": "$APPDATA/backups/**/*"
         }
       ]
     },
-    {
-      "identifier": "fs:allow-read-dir",
-      "allow": [
-        {
-          "path": "$APPDATA/**/*"
-        }
-      ]
-    },
-    "shell:allow-execute",
-    "shell:allow-open",
-    "shell:default",
     "sql:allow-close",
     "sql:allow-execute",
     "sql:allow-load",
     "sql:allow-select",
-    "sql:default",
-    "opener:default",
-    {
-      "identifier": "opener:allow-open-path",
-      "allow": [
-        {
-          "path": "**/*"
-        }
-      ]
-    }
+    "opener:allow-open-url",
+    "opener:allow-default-urls"
   ]
 }

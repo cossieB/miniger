@@ -28,7 +28,7 @@ export function Nav() {
                 <ParentNode label={profileName()}>
                     <LinkNode label={`All ${profileName()}`} href="/movies" icon={<FilmIcon />} />
                     <LinkNode label="Inaccessible" href="/movies/inaccessible" icon={<FileQuestionMarkIcon />} />
-                    <ParentNode label="Auto playlists">
+                    <ParentNode label="Auto Playlists">
                         <LinkNode label="Manage" href="/playlists" icon={<ListVideoIcon />} />
                         <Suspense>
                             <For each={playlists.latest}>

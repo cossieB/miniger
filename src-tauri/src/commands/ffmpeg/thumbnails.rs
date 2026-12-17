@@ -47,7 +47,7 @@ pub async fn generate_thumbnails(
 
 async fn generate_one(dir: Arc<PathBuf>, video: super::F) {
     let out_path = dir.join(format!("{}.webp", video.filmId));
-    if out_path.exists() {
+    if is_non_empty_file(&out_path) {
         return;
     }
 
@@ -81,26 +81,34 @@ async fn try_extract_frame(
     timestamp: &'static str,
 ) -> std::io::Result<bool> {
     tokio::task::spawn_blocking(move || -> std::io::Result<bool> {
-        let mut cmd = FfmpegCommand::new();
+        // still ends in .webp, so ffmpeg picks the right format
+        let tmp_path = out_path.with_extension("tmp.webp");
 
+        let mut cmd = FfmpegCommand::new();
         cmd.hide_banner()
             .create_no_window()
-            .overwrite() // -y; also stops ffmpeg hanging on a stdin overwrite prompt
+            .overwrite()
             .args(["-ss", timestamp])
             .input(&src)
-            .args(["-an", "-vf", "scale=1280:-1", "-vframes", "1"])
-            .output(&out_path);
+            .args(["-an", "-vf", "scale='min(1280,iw)':-2", "-vframes", "1"])
+            .output(&tmp_path);
 
-        let mut child = cmd
-            .spawn()
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
+        let mut child = cmd.spawn()?;
 
         child
             .iter()
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?
+            .map_err(|e| std::io::Error::other(e.to_string()))?
             .for_each(|_event| {});
 
-        Ok(out_path.exists())
+        let status = child.wait()?;
+
+        if status.success() && is_non_empty_file(&tmp_path) {
+            std::fs::rename(&tmp_path, &out_path)?;
+            Ok(true)
+        } else {
+            let _ = std::fs::remove_file(&tmp_path);
+            Ok(false)
+        }
     })
     .await
     .unwrap_or_else(|e| {
@@ -109,4 +117,10 @@ async fn try_extract_frame(
             e.to_string(),
         ))
     })
+}
+
+fn is_non_empty_file(path: &std::path::Path) -> bool {
+    std::fs::metadata(path)
+        .map(|m| m.is_file() && m.len() > 0)
+        .unwrap_or(false)
 }

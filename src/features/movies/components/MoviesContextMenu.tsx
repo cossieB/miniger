@@ -1,6 +1,7 @@
 import { batch, For, Show, Suspense } from "solid-js";
 import { state, type PlaylistFile } from "~/state";
 import { invoke } from "@tauri-apps/api/core";
+import { errorMessage } from "~/utils/errorMessage";
 import { createAsync, useAction, useBeforeLeave, useNavigate } from "@solidjs/router";
 import { addFilesToDatabase, editFilm, deleteFilmsByPaths, moveFilmsToProfile, rateFilms } from "../api";
 import { ProfileIcon } from "~/features/profiles/components/ProfileIcon";
@@ -9,7 +10,7 @@ import { createTempPlaylist } from "~/features/movies/utils/createTempPlaylist";
 import { enc } from "~/utils/encodeDecode";
 import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, StarIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
 import { confirm, open } from "@tauri-apps/plugin-dialog";
-import { exists, rename, writeTextFile } from "@tauri-apps/plugin-fs";
+import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { BaseDirectory, join, sep } from "@tauri-apps/api/path";
 import { getFilmByPath } from "../api";
 import { ContextMenu } from "~/components/context-menu/ContextMenu";
@@ -272,12 +273,8 @@ export default function MoviesContextMenu(props: P) {
                             const segment = oldPath.slice(oldPath.lastIndexOf(sep()) + 1)
                             const newPath = await join(dir, segment);
                             if (oldPath == newPath) return;
-                            // rename() silently replaces an existing file, so look first
-                            if (await exists(newPath)) {
-                                state.status.warn(`"${segment}" already exists in that folder. Nothing was moved.`)
-                                return
-                            }
-                            await rename(oldPath, newPath)
+                            // the backend refuses to overwrite and only moves video files under the same name
+                            await invoke("move_file", { src: oldPath, dest: newPath })
                             if (props.contextMenu.data.filmId) {
                                 const updated = await updateAction({
                                     filmId: props.contextMenu.data.filmId,
@@ -285,7 +282,7 @@ export default function MoviesContextMenu(props: P) {
                                 })
                                 if (!updated) {
                                     // editFilm swallows its own errors; keep disk and database in agreement
-                                    await rename(newPath, oldPath)
+                                    await invoke("move_file", { src: newPath, dest: oldPath })
                                     state.status.error("Could not update the database, so the file was not moved.")
                                     return
                                 }
@@ -293,8 +290,8 @@ export default function MoviesContextMenu(props: P) {
                             props.contextMenu.close()
                         }
                         catch (error) {
-                            state.status.error(String(error))
-                            writeTextFile("logs.txt", String(error), {
+                            state.status.error(errorMessage(error))
+                            writeTextFile("logs.txt", errorMessage(error), {
                                 append: true,
                                 baseDir: BaseDirectory.AppData
                             })

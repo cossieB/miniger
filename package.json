@@ -10,7 +10,8 @@
     "build": "vite build",
     "serve": "vite preview",
     "tauri": "tauri",
-    "test": "vitest"
+    "test": "vitest",
+    "check": "tsc --noEmit & cargo check --manifest-path ./src-tauri/Cargo.toml"
   },
   "license": "GPL-3.0-only",
   "dependencies": {

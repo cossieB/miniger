@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "~/test/sqliteTestDb";
 
 const test = createTestDb()
-test.migrateProfiles()
 vi.mock("~/kysely/database", () => ({ db: test.db }))
 
 const filmRepo = await import("./filmsRepository")
@@ -22,17 +21,6 @@ function film(path: string, profileId: number, opts: { studioId?: number, actors
     for (const t of opts.tags ?? []) sqlite.prepare("INSERT INTO film_tag VALUES (?, ?)").run(id, t)
     return id
 }
-
-describe("migration", () => {
-    it("moves films that existed before profiles into the first profile", () => {
-        const old = createTestDb()
-        old.sqlite.exec("INSERT INTO film (path, title) VALUES ('/a', 'a'), ('/b', 'b')")
-        old.migrateProfiles()
-        const rows = old.sqlite.prepare("SELECT profile_id FROM film").all() as { profile_id: number }[]
-        expect(rows.map(r => r.profile_id)).toEqual([1, 1])
-        expect(old.sqlite.prepare("SELECT name FROM profile").all()).toEqual([{ name: "Movies" }])
-    })
-})
 
 describe("profiles", () => {
     let anime: number, tv: number
