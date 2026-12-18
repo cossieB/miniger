@@ -29,6 +29,31 @@ export const getInaccessible = profileQuery(async (profileId: number) => {
     return await invoke('get_inaccessible', { playlist }) as { title: string, path: string, filmId: number }[]
 }, 'inaccessible')
 
+/** What the backend found when it compared what the films' thumbnails look like. */
+export type DuplicateScan = {
+    /** Sets of films whose thumbnails look alike, biggest set first */
+    groups: { filmId: number, fileBytes: number | null }[][]
+    /** How many thumbnails were compared with each other */
+    compared: number
+    /** Films without a thumbnail yet: they can't be compared until one is generated */
+    missing: number[]
+    /** Thumbnail files that exist but could not be decoded */
+    unreadable: number
+    /** Films whose thumbnail is a blank frame, which says nothing about the movie */
+    blank: number
+}
+
+/**
+ * Looks for films that are probably the same movie, by comparing what their thumbnails look like.
+ * `threshold` is how different two thumbnails may be and still match: 0 is near-identical, 10 is loose.
+ */
+export async function findDuplicateMovies(threshold: number) {
+    const films = await getFilms()
+    // the backend only needs the id (to find the thumbnail) and the path (for the file size)
+    const candidates = films.map(({ filmId, path }) => ({ filmId, path }))
+    return await invoke<DuplicateScan>('find_duplicate_movies', { films: candidates, threshold })
+}
+
 export const getMoviesByCostars = profileQuery(async (profileId: number, actorA: string, actorB: string) => {
     const actorAId = getId(actorA, "/costars")
     const actorBId = getId(actorB, "/costars")

@@ -34,3 +34,17 @@ export function secondsToTime(s: number): string {
         return `${paddedMinutes}:${paddedSeconds}`;
     }
 }
+
+/** 1536 -> "1.5 KB", 4_500_000_000 -> "4.19 GB" */
+export function formatBytes(bytes: number): string {
+    const units = ["B", "KB", "MB", "GB", "TB"]
+    let value = bytes
+    let unit = 0
+    while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024
+        unit++
+    }
+    // whole bytes need no decimals; gigabytes are where the second decimal starts to matter
+    const decimals = unit === 0 ? 0 : unit >= 3 ? 2 : 1
+    return `${value.toFixed(decimals)} ${units[unit]}`
+}

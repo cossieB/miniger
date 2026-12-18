@@ -6,7 +6,7 @@ export const [activeView, setActiveView] = createSignal<"grid" | "table">("grid"
 
 export function ViewToggle() {
     const location = useLocation()
-    const match = () => /^\/movies(?!\/inaccessible)/.test(location.pathname)
+    const match = () => /^\/movies(?!\/(?:inaccessible|duplicates))/.test(location.pathname)
 
     return (
         <Switch>

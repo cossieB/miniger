@@ -1,7 +1,7 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use miniger::{commands::{self, ProcessingLock}, events::handle_menu_event, setup};
+use miniger::{commands::{self, ProcessingLock, ThumbHashCache}, events::handle_menu_event, setup};
 use tauri::Manager;
 use tokio::sync::Mutex;
 
@@ -20,6 +20,7 @@ fn main() {
             setup::create_dirs(app);
             setup::create_menus(app)?;
             app.manage(ProcessingLock(Mutex::new(())));
+            app.manage(ThumbHashCache::default());
             Ok(())
         })
         .on_menu_event(handle_menu_event)
@@ -38,6 +39,7 @@ fn main() {
             commands::cleanup_playlist,
             commands::save_playlist,
             commands::get_inaccessible,
+            commands::find_duplicate_movies,
             commands::load_directory,
             commands::open_explorer,
             commands::convert_playlist,

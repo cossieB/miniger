@@ -6,6 +6,7 @@ import Actors from "./routes/Actors";
 import Studios from "./routes/Studios";
 import { Movies } from "./routes/Movies";
 import Inaccessible from "./routes/Inaccessible";
+import Duplicates from "./routes/Duplicates";
 import { Home } from "./routes/Home";
 import { Costars } from "./routes/Costars";
 import { Search } from "./routes/Search";
@@ -68,6 +69,7 @@ render(() => (
                     component={Inaccessible}
                     preload={() => void getInaccessible()}
                 />
+                <Route path="/duplicates" component={Duplicates} />
                 <Route
                     path="/search"
                     component={(props: RouteSectionProps) => {

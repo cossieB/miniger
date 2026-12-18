@@ -1,5 +1,6 @@
 mod clean;
 mod convert;
+mod duplicates;
 mod echo;
 mod exists;
 mod explorer;
@@ -13,6 +14,7 @@ mod password;
 
 pub use clean::*;
 pub use convert::*;
+pub use duplicates::*;
 pub use echo::*;
 pub use explorer::*;
 pub use ffmpeg::*;

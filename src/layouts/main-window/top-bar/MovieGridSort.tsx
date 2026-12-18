@@ -5,7 +5,7 @@ import { appliedFilters } from "~/features/movies/contexts/MovieDataContext"
 
 export function MovieGridSortBtn() {
     const location = useLocation()
-    const match = () => /^\/movies(?!\/inaccessible)/.test(location.pathname)
+    const match = () => /^\/movies(?!\/(?:inaccessible|duplicates))/.test(location.pathname)
     return (
         <Show when={match()}>
             <button title="Filter Movies" style={{

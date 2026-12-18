@@ -2,7 +2,7 @@ import { state } from "~/state"
 import { ParentNode } from "./ParentNode"
 import { LinkNode } from "./LinkNode"
 import { enc } from "~/utils/encodeDecode"
-import { CameraIcon, DramaIcon, FileQuestionMarkIcon, FilmIcon, ListVideoIcon, SearchIcon, TagIcon } from "lucide-solid"
+import { CameraIcon, CopyIcon, DramaIcon, FileQuestionMarkIcon, FilmIcon, ListVideoIcon, SearchIcon, TagIcon } from "lucide-solid"
 import { createAsync } from "@solidjs/router"
 import { For, Suspense } from "solid-js"
 import styles from "~/layouts/main-window/MainWindow.module.css"
@@ -28,6 +28,7 @@ export function Nav() {
                 <ParentNode label={profileName()}>
                     <LinkNode label={`All ${profileName()}`} href="/movies" icon={<FilmIcon />} />
                     <LinkNode label="Inaccessible" href="/movies/inaccessible" icon={<FileQuestionMarkIcon />} />
+                    <LinkNode label="Duplicates" href="/movies/duplicates" icon={<CopyIcon />} />
                     <ParentNode label="Auto Playlists">
                         <LinkNode label="Manage" href="/playlists" icon={<ListVideoIcon />} />
                         <Suspense>
