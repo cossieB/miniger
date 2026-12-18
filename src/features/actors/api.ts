@@ -5,6 +5,8 @@ import * as actorRepo from "~/repositories/actorsRepository"
 import { state } from "~/state";
 import { getId } from "~/utils/getIdFromParam";
 import { profileQuery } from "~/features/profiles/profileQuery";
+import { deleteImages } from "~/utils/deleteImages";
+import { ImgSubfolder } from "~/types";
 
 /** Every actor, for pickers that assign actors to a film. Actors are shared between profiles. */
 export const getActors = query(async () => {
@@ -51,6 +53,7 @@ export const getPairings = profileQuery(async (profileId: number, actor?: string
 export const removeActors = action(async (actorIds: number[], revalidate: string[] = [getActors.key]) => {
     try {
         await actorRepo.deleteActors(actorIds)
+        await deleteImages(ImgSubfolder.Actors, actorIds)
         return json(undefined, { revalidate })
     }
     catch (error) {

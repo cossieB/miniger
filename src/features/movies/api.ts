@@ -8,6 +8,7 @@ import { getTags } from "~/features/tags/api"
 import { getActors } from "~/features/actors/api"
 import { getStudios } from "~/features/studios/api"
 import { getProfiles } from "~/features/profiles/api"
+import { deleteFilmImages } from "~/utils/deleteImages"
 
 export const getFilms = profileQuery(async (profileId: number, filters: filmRepo.FilmFilters = {}) => {
     return await filmRepo.findFilms({ ...filters, profileId })
@@ -115,7 +116,9 @@ export const addFilesToDatabase = action(async (files: filmRepo.NewFilm[], reval
 export const deleteFilmsByPaths = action(async (selection: { path: string }[] | string[], revalidate: string[] = [getFilms.key, getProfiles.key]) => {
     try {
         const array = selection.map(elem => typeof elem == 'string' ? elem : elem.path)
+        const filmIds = await filmRepo.filmIdsByPaths(array)
         await filmRepo.deleteByPaths(array)
+        await deleteFilmImages(filmIds)
         return json(undefined, { revalidate });
     }
     catch (error) {
@@ -128,6 +131,7 @@ export const deleteFilmsByPaths = action(async (selection: { path: string }[] | 
 export const deleteFilmsByIds = action(async (filmIds: number[], revalidate: string[] = [getFilms.key, getProfiles.key]) => {
     try {
         await filmRepo.deleteByIds(filmIds)
+        await deleteFilmImages(filmIds)
         return json(undefined, { revalidate })
     } 
     catch (error) {

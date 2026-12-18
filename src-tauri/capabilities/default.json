@@ -48,6 +48,9 @@
       "allow": [
         {
           "path": "$APPDATA/backups/**/*"
+        },
+        {
+          "path": "$APPDATA/images/**/*"
         }
       ]
     },

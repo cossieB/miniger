@@ -251,6 +251,20 @@ export function moveToProfile(filmIds: number[], profileId: number) {
     })
 }
 
+export async function filmIdsByPaths(paths: string[]) {
+    const ids: number[] = []
+    for (let i = 0; i < paths.length; i += 500) {
+        const rows = await db.selectFrom("film").select("filmId").where("path", "in", paths.slice(i, i + 500)).execute()
+        ids.push(...rows.map(r => r.filmId))
+    }
+    return ids
+}
+
+export async function filmIdsByProfile(profileId: number) {
+    const rows = await db.selectFrom("film").select("filmId").where("profileId", "=", profileId).execute()
+    return rows.map(r => r.filmId)
+}
+
 export function deleteByPaths(paths: string[]) {
     return db.deleteFrom("film").where("path", "in", paths).execute()
 }

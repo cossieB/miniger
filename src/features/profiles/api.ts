@@ -2,6 +2,8 @@ import { action, query } from "@solidjs/router";
 import { batch } from "solid-js";
 import { state } from "~/state";
 import * as profileRepo from "~/repositories/profileRepository";
+import * as filmRepo from "~/repositories/filmsRepository";
+import { deleteFilmImages } from "~/utils/deleteImages";
 import { setAppliedFilters } from "~/features/movies/contexts/MovieDataContext";
 
 export const DEFAULT_PROFILE_NAME = "Movies"
@@ -118,7 +120,9 @@ export const removeProfile = action(async (profileId: number): Promise<ProfileRe
             if (!next) return { ok: false, error: "You need at least one profile." }
             await switchProfile(next.profileId)
         }
+        const filmIds = await filmRepo.filmIdsByProfile(profileId)
         await profileRepo.deleteProfile(profileId)
+        await deleteFilmImages(filmIds)
         await refreshProfiles()
         return { ok: true }
     }
