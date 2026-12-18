@@ -1,5 +1,6 @@
 import { countryList } from "~/countryList";
 import { type TActor } from "~/datatypes";
+import { formatDbTimestamp } from "~/lib/formatDate";
 import { ImgSubfolder } from "~/types";
 import { createAppColumnHelper } from "~/utils/createTable";
 
@@ -67,6 +68,6 @@ export const columns = columnHelper.columns([
     }),
     columnHelper.accessor("createdAt", {
         header: "Created At",
-        cell: props => <props.cell.LockedCell />
+        cell: props => <props.cell.LockedCell value={formatDbTimestamp(props.getValue())} />
     })
 ])

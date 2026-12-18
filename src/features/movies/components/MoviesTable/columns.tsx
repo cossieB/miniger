@@ -8,6 +8,7 @@ import { secondsToTime } from "~/utils/conversions";
 import { createAppColumnHelper } from "~/utils/createTable";
 import { getFilm, getFilms } from "../../api";
 import { StarRatingCell } from "~/components/tables/StarRating";
+import { formatDbTimestamp } from "~/lib/formatDate";
 
 const columnHelper = createAppColumnHelper<MovieData[number]>();
 
@@ -180,7 +181,7 @@ export const columns = columnHelper.columns([
         header: "Added",
         size: 175,
         sortFn: "datetime",
-        cell: (props) => <props.cell.LockedCell style={{"text-align": "end"}} />,
+        cell: (props) => <props.cell.LockedCell value={formatDbTimestamp(props.getValue())} style={{"text-align": "end"}} />,
     }),
     columnHelper.accessor("path", {
         cell: props => <props.cell.LockedCell />
