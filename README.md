@@ -34,8 +34,8 @@ A profile is a separate library inside the same database. Miniger starts with on
 
 ## Screenshots
 
-![Library table view](docs/screenshots/libgrid.avif)
-![Library grid view](docs/screenshots/libtable.avif)
+![Library grid view](docs/screenshots/libgrid.avif)
+![Library table view](docs/screenshots/libtable.avif)
 ![Player](docs/screenshots/play.avif)
 
 ## Tech Stack
@@ -93,7 +93,7 @@ Recommended:
 
 ```bash
 # clone the repo
-git clone [https://github.com/cossieB/miniger.git](https://github.com/cossieB/miniger.git)
+git clone https://github.com/cossieB/miniger.git
 cd miniger
 
 # install dependencies

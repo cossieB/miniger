@@ -8,6 +8,14 @@
 
 [x] persist state across restarts
 
-[ ] bundle ffmpeg or add option to download
+[x] bundle ffmpeg or add option to download
 
-[ ] TMDB
+[x] TMDB
+
+[x] profiles
+
+[x] auto playlists (saved searches)
+
+[x] duplicate detection
+
+[ ] additional playlist format support

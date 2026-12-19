@@ -47,7 +47,7 @@ class NodeSqliteDriver implements Driver {
 export function createTestDb() {
     const sqlite = new DatabaseSync(":memory:")
     sqlite.exec("PRAGMA foreign_keys=ON")
-    sqlite.exec(readFileSync(path.join(migrationsDir, "schema.sql"), "utf8"))
+    sqlite.exec(readFileSync(path.join(migrationsDir, "001_initial.sql"), "utf8"))
     const db = new Kysely<DB>({
         dialect: {
             createAdapter: () => new SqliteAdapter(),

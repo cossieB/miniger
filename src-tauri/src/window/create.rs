@@ -1,6 +1,7 @@
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WindowEvent};
 
 use crate::logger::logger;
+use crate::status::{self, StatusKind};
 
 pub fn create_window(app: &AppHandle, label: &str, url: &str, options: super::WindowSettings) {
     let builder = WebviewWindow::builder(app, label, WebviewUrl::App(url.into()));
@@ -48,11 +49,7 @@ pub fn create_window(app: &AppHandle, label: &str, url: &str, options: super::Wi
                 }
             }
             _ => {
-                let _ = app.emit_to(
-                    "main",
-                    "set-status",
-                    "Could not open window. Please try again",
-                );
+                status::to_main(app, StatusKind::Error, "Could not open window. Please try again");
                 logger(app, error.to_string().as_bytes());
             }
         },

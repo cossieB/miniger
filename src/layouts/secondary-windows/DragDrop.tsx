@@ -7,14 +7,10 @@ import { SidePanelItem } from "../main-window/sidepanel/SidePanelItem"
 
 const window = getCurrentWindow();
 
-const unlisten = window.listen<typeof state['sidePanel']['list']>("sidepanel-files", e => {
+// removed by Tauri when this window is destroyed
+window.listen<typeof state['sidePanel']['list']>("sidepanel-files", e => {
     const list = e.payload
     state.sidePanel.setFiles(list)
-})
-
-window.onCloseRequested(async () => {
-    (await unlisten)()
-    window.destroy()
 })
 
 
@@ -47,7 +43,6 @@ export function DragDrop() {
             <div>
                 <button
                     onclick={async () => {
-                        (await unlisten)()
                         await window.emitTo("main", "files-dropped", state.sidePanel.list)
                         window.close()
                     }}

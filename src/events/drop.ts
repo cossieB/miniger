@@ -10,7 +10,7 @@ let prevElem: HTMLElement | null = null;
 
 getAllWindows().then(async windows => {
     const dropWindow = windows.find(w => w.label === "drag-drop")
-    const unlisten = await dropWindow?.listen<DropPayload>("tauri://drag-drop", async event => {
+    await dropWindow?.listen<DropPayload>("tauri://drag-drop", async event => {
         prevElem?.classList.remove("pt-5")
         prevElem = null;
         const pos = event.payload.position
@@ -67,5 +67,4 @@ getAllWindows().then(async windows => {
         prevElem?.classList.remove("pt-5")
         prevElem = null;
     })
-    dropWindow?.onCloseRequested(() => unlisten?.())
 });

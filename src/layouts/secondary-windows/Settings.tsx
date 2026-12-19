@@ -9,6 +9,7 @@ import styles from "./Windows.module.css"
 import { addFilesToDatabase } from "~/features/movies/api"
 import { loadProfiles } from "~/features/profiles/api"
 import { state } from "~/state"
+import type { StatusEvent } from "~/events/types"
 
 export function Settings() {
     let scanNowBtn!: HTMLButtonElement
@@ -49,7 +50,7 @@ export function Settings() {
                         const files = await readWatchedFolders(data())
                         if (!files.length) return;
                         const window = getCurrentWindow()
-                        window.emitTo("main", "set-status", "Scanning for new files");
+                        window.emitTo("main", "status", { kind: "progress", message: "Scanning for new files" } satisfies StatusEvent);
                         await action(files);
                         await window.emitTo("main", "update-films");
                         window.close()

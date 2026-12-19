@@ -291,7 +291,7 @@ export default function MoviesContextMenu(props: P) {
                         }
                         catch (error) {
                             state.status.error(errorMessage(error))
-                            writeTextFile("logs.txt", errorMessage(error), {
+                            writeTextFile("log.txt", errorMessage(error) + "\n", {
                                 append: true,
                                 baseDir: BaseDirectory.AppData
                             })

@@ -10,6 +10,7 @@ pub fn logger(app: &AppHandle, buf: &[u8]) {
     
     if let Ok(mut file) = file {
         let _ = file.write_all(buf);
+        let _ = file.write_all(b"\n");
     }
 }
 

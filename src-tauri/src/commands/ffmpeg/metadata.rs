@@ -1,9 +1,9 @@
+use crate::status::{self, StatusKind};
 use crate::AppError;
 use ffmpeg_sidecar::ffprobe::{ffprobe_is_installed, ffprobe_path};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use tauri::Emitter;
 use tauri_plugin_log::log;
 use tokio::process::Command;
 use tokio::task::JoinSet;
@@ -112,10 +112,10 @@ async fn probe_one(video: super::F, completed: Arc<AtomicUsize>) -> Option<Respo
 }
 
 fn update_frontend(app: &tauri::AppHandle, percentage: f64) {
-    let _ = app.emit_to(
-        "main",
-        "set-status",
-        format!("Getting metadata .... {percentage}%"),
+    status::to_main(
+        app,
+        StatusKind::Progress,
+        format!("Getting metadata: {percentage:.0}%"),
     );
 }
 #[derive(Serialize, Deserialize)]

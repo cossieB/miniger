@@ -3,6 +3,7 @@ import styles from "./Windows.module.css"
 import { onMount, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import { invoke } from "@tauri-apps/api/core";
+import type { StatusEvent } from "~/events/types";
 
 export function DownloadFfmpeg() {
     const window = getCurrentWindow();
@@ -18,29 +19,22 @@ export function DownloadFfmpeg() {
         if (state.total === 0) return 0
         return Math.min(state.downloaded / state.total * 100, 100)
     }
-    let unlisten = () => { }
 
     onMount(async () => {
-        const u1 = await window.listen<typeof state>("ffmpeg_progress", e => {
+        // awaited so both listeners exist before the download starts and no event is missed;
+        // Tauri removes them when the window is destroyed
+        await window.listen<typeof state>("ffmpeg_progress", e => {
             setState(e.payload)
         })
-        const u2 = await window.listen<string>("set-status", e => {
-            setState('message', e.payload)
+        await window.listen<StatusEvent>("status", e => {
+            setState('message', e.payload.message)
         })
-        unlisten = () => {
-            u1();
-            u2()
-        }
         invoke<typeof state>("ffmpeg_details").then(res => setState(res)).catch(console.error)
         try {
             await invoke("download_ffmpeg_if_missing")
         } catch (error: any) {
             setState('message', error.message)
         }
-    })
-    window.onCloseRequested(() => {
-        unlisten();
-        window.destroy()
     })
     return (
         <div class={styles.dl} oncontextmenu={e => e.preventDefault()}>
