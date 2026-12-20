@@ -18,20 +18,6 @@ The first Rust build takes several minutes. Afterwards, frontend changes hot-rel
 
 Vite is configured with `strictPort: true` on port 1420 (Tauri expects that exact port), so the dev server fails instead of picking another port if it is taken. It ignores `src-tauri/` when watching.
 
-### Icons
-
-`src-tauri/icons/` is not part of the source archive, but `tauri.conf.json` requires these files for bundling and the build fails without them:
-
-```
-icons/32x32.png   icons/128x128.png   icons/128x128@2x.png   icons/icon.icns   icons/icon.ico
-```
-
-If the folder is missing, generate a full set from one square PNG (1024x1024 recommended):
-
-```bash
-npm run tauri icon path/to/logo.png
-```
-
 ## npm scripts
 
 | Script | Does |

@@ -68,7 +68,8 @@ export function useWatchJson() {
             if (!files?.length) return
             state.status.progress("Reading files....")
             // on failure the status already holds the reason, so don't wipe it
-            if (await action(files)) state.status.clear()
+            const result = await action(files);
+            if (result) state.status.clear()
         } catch (error) {
             state.status.error(errorMessage(error))
         }

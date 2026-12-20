@@ -49,7 +49,7 @@ miniger/
 │   ├── playzer/            Local crate: playlist read/write (m3u, pls, asx, mpcpl)
 │   ├── capabilities/       Tauri permission set for the webviews
 │   ├── tauri.conf.json     Windows, CSP, asset protocol scope, bundling
-│   └── icons/              App icons (not included in the source archive)
+│   └── icons/              App icons
 ├── docs/                   This documentation and the README screenshots
 ├── .kysely-codegenrc.json  Config for generating `src/kysely/schema.ts`
 └── vite.config.ts          Vite (dev server on port 1420, `~` alias for `src/`)
