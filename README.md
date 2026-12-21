@@ -27,10 +27,16 @@ A profile is a separate library inside the same database. Miniger starts with on
 
 - **Switch** from the selector at the top of the sidebar. The choice is remembered between launches.
 - **Create, rename, re-icon or delete** profiles under *Manage profiles* (or `/profiles`). Deleting a profile removes its titles from Miniger, never your files.
-- **Add files** to the active profile with the usual add-folder buttons. In *Scan Folders* each folder has its own profile.
+- **Add files** to the active profile with the usual add-folder buttons. In *Settings* each folder has its own profile.
 - **Move titles** with right-click → *Move To Profile*.
 - A file can only belong to one profile. Adding a file that is already in another profile skips it and tells you.
 - Actors and studios are shared: the Actors and Studios pages list the ones used by the active profile (plus ones not used anywhere yet), but editing or deleting one affects every profile.
+
+## Opening and removing titles
+
+- **Double-click** a poster in the grid to open it. In *Settings → Playback* you can choose between the built-in player, the miniplayer, or your system's default player. In the table, a double-click edits a cell instead.
+- **Tab** and **Shift + Tab**, while editing a cell in a table, save it and edit the next or the previous editable cell.
+- **Delete** removes the selected titles from the database; the files stay on disk. **Shift + Delete** moves the files to the Recycle Bin and removes them from the database. Both ask first. (On a Mac, use fn + Backspace.)
 
 ## Screenshots
 

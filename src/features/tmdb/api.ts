@@ -152,7 +152,8 @@ export class TMDBClient {
         return parsed.data;
     }
 
-    public async getCredits(id: number, type: "movie" | "tv" = "movie") {
+    /** The first `limit` actors in the cast list, which TMDB orders by billing. */
+    public async getCredits(id: number, type: "movie" | "tv" = "movie", limit = 5) {
         const endpoint = type === "movie"
             ? `movie/${id}/credits`
             : `tv/${id}/aggregate_credits`;
@@ -179,6 +180,6 @@ export class TMDBClient {
 
         return parsed.data.cast
             .filter(x => x.known_for_department?.toLowerCase() === "acting")
-            .slice(0, 5);
+            .slice(0, Math.max(0, limit));
     }
 }

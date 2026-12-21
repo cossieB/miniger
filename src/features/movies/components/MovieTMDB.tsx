@@ -1,6 +1,8 @@
 import { createAsync, query, revalidate } from "@solidjs/router"
 import { TMDBClient, type TMDBMovie, type TMDBTv } from "../../tmdb/api"
 import { cleanTitle } from "../../tmdb/utils/cleanTitle";
+import { saveFilmMatch, toFilmMatch } from "../../tmdb/saveMatch";
+import { preferences } from "~/state/preferences";
 import { state } from "~/state";
 import type { TMDBFilmDialog } from "~/state/dialog";
 import { invoke } from "@tauri-apps/api/core";
@@ -9,8 +11,6 @@ import styles from "./MovieTMDB.module.css"
 import { MyLoader } from "~/components/MyLoader";
 import { CheckIcon, XIcon } from "lucide-solid";
 import type { UnwrapPromise } from "~/lib/utilityTypes";
-import { db } from "~/kysely/database";
-import { sql } from "kysely";
 import { downloadImage } from "~/utils/saveImg";
 import { TMDB_IMG_PATH } from "~/constants";
 import { getFilms } from "~/features/movies";
@@ -80,78 +80,26 @@ function SearchResult(props: Props) {
         props.setIsSaving(true)
         const apiKey = await invoke<string>("get_password")
         const tmdbCient = new TMDBClient(apiKey);
+        // chosen in the settings
+        const { autotagOverwrite: overwrite, autotagCastLimit } = preferences
         try {
             const type = 'title' in props.item ? "movie" : "tv"
-            const detail = await tmdbCient.detail(props.item.id, type as any) as TMDBMovie | TMDBTv
-            const credits = await tmdbCient.getCredits(props.item.id, type);
-            const { title, releaseDate } = 'title' in detail ? {
-                title: detail.title,
-                releaseDate: detail.release_date
-            } : {
-                title: detail.name,
-                releaseDate: detail.first_air_date
-            };
+            const detail = await tmdbCient.detail(props.item.id, type as any) as TMDBMovie | TMDBTv | null
+            if (!detail) throw new Error("TMDB has no details for this title")
+            const credits = await tmdbCient.getCredits(props.item.id, type, autotagCastLimit);
+            const match = toFilmMatch(detail)
+            const filmId = dialog().data.filmId
 
-            await db.deleteFrom("actorFilm")
-                .where("actorFilm.filmId", "=", dialog().data.filmId)
-                .execute()
-            await db.deleteFrom("filmTag")
-                .where("filmTag.filmId", "=", dialog().data.filmId)
-                .execute()
-            if (credits.length > 0) {
-                const actors = await db.transaction().execute(async tx => {
-                    const actors = await tx.insertInto("actor")
-                        .values(credits.map(c => ({
-                            name: c.name,
-                            tmdbId: c.id,
-                            gender: c.gender === 1 ? "F" : c.gender === 2 ? "M" : undefined,
-                        })))
-                        .onConflict(oc => oc.column("tmdbId").doUpdateSet({
-                            name: sql`EXCLUDED.name`,
-                            gender: sql`EXCLUDED.gender`,
-                            tmdbId: sql`EXCLUDED.tmdb_id`
-                        }))
-                        .returningAll()
-                        .execute()
-                    await tx.insertInto("actorFilm").values(actors.map(a => ({
-                        actorId: a.actorId,
-                        filmId: dialog().data.filmId
-                    })))
-                        .onConflict(oc => oc.doNothing())
-                        .execute()
+            const { actors } = await saveFilmMatch(filmId, match, credits, overwrite)
 
-                    if (detail) {
-                        await tx.updateTable("film").set({
-                            title: title,
-                            tmdbId: detail.id,
-                            releaseDate: releaseDate,
-                        })
-                            .where("film.filmId", "=", dialog().data.filmId)
-                            .where("tmdbId", "is", null)
-                            .execute()
-
-                        if (detail.poster_path && !await exists(await join(await appDataDir(), "images", ImgSubfolder.Posters, `${dialog().data.filmId}.webp`)))
-                            await downloadImage(`${TMDB_IMG_PATH}original${detail.poster_path}`, dialog().data.filmId, ImgSubfolder.Posters)
-                    }
-
-                    if (detail?.genres.length)
-                        await tx.insertInto("filmTag")
-                            .values(detail.genres.map(genre => ({
-                                filmId: dialog().data.filmId,
-                                tag: genre.name
-                            })))
-                            .onConflict(oc => oc.doNothing())
-                            .execute()
-                    return actors
-                })
-
-                for (const actor of actors) {
-                    const img = credits.find(c => c.id === actor.tmdbId)?.profile_path;
-                    if (!img) continue;
-                    const imgExists = await exists(await join(await appDataDir(), "images", ImgSubfolder.Actors, `${actor.actorId}.webp`));
-                    if (imgExists) continue;
-                    await downloadImage(`${TMDB_IMG_PATH}original${img}`, actor.actorId, ImgSubfolder.Actors)
-                }
+            // the pictures are fetched once the database is done: they come from the network
+            const images = await join(await appDataDir(), "images")
+            if (match.posterPath && (overwrite || !await exists(await join(images, ImgSubfolder.Posters, `${filmId}.webp`))))
+                await downloadImage(`${TMDB_IMG_PATH}original${match.posterPath}`, filmId, ImgSubfolder.Posters)
+            for (const actor of actors) {
+                const photo = credits.find(credit => credit.id === actor.tmdbId)?.profile_path
+                if (!photo || await exists(await join(images, ImgSubfolder.Actors, `${actor.actorId}.webp`))) continue
+                await downloadImage(`${TMDB_IMG_PATH}original${photo}`, actor.actorId, ImgSubfolder.Actors)
             }
             await revalidate([getFilms.key, getTags.key, getActors.key]);
             document.querySelector<HTMLButtonElement>('button[formmethod="dialog"')?.click();

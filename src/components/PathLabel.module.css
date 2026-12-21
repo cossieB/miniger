@@ -1,0 +1,27 @@
+@layer layouts {
+    /* the parent path steps back so the name of the file or folder stands out */
+    .path {
+        display: flex;
+        min-width: 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+    }
+
+    .dir {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--smoke-400);
+    }
+
+    .name {
+        flex: 0 0 auto;
+        max-width: 70%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--paper-50);
+    }
+}

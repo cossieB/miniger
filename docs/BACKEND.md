@@ -73,7 +73,7 @@ All commands are registered in `main.rs` in `tauri::generate_handler![...]`. A c
 
 | Command | Arguments | Returns | Notes |
 |---|---|---|---|
-| `load_directory` | `path: string` | `{title, path}[]` | Recursive scan for files whose extension is in `EXTENSIONS` (case-insensitive). Goes at most 3 folders below the chosen one. The chosen folder must be readable (error otherwise); unreadable subfolders are skipped silently. `title` is the file name without extension. |
+| `load_directory` | `path: string`, `maxDepth?: number`, `ignore?: string[]` | `{title, path}[]` | Recursive scan for files whose extension is in `EXTENSIONS` (case-insensitive). Goes at most `maxDepth` folders below the chosen one (default 3, capped at 10). Files and folders whose whole name matches an `ignore` pattern are skipped; patterns are case-insensitive, `*` matches any text and `?` one character. The chosen folder must be readable (error otherwise); unreadable subfolders are skipped silently. `title` is the file name without extension. |
 | `get_inaccessible` | `playlist: {title, filmId, path}[]` | same shape, only missing files | Used by the Inaccessible page. |
 | `move_file` | `src, dest: string` | `void` | Moves a video to another folder. Refuses: non-video extensions, relative paths, a changed file name, a missing source, a missing destination folder, source equal to destination, and **any existing destination** (never overwrites). Uses `fs::rename`, so it does not work across volumes. |
 | `recycle` | `paths: string[]` | `string[]` | Sends files to the OS trash. Returns only the paths that were actually trashed, so the UI forgets only those. |
@@ -90,7 +90,7 @@ All playlist commands use the `playzer` crate and pick the format from the file 
 | `save_playlist` | `path: string, files: {title, path}[]` | `void` | Writes only the paths; titles are derived on reading. |
 | `convert_playlist` | `source, destination: string` | `void` | Read then write. |
 | `cleanup_playlist` | `playlist: {title, path, rowId, cantPlay?}[]` | same | Drops duplicate paths (keeping the first) and files that do not exist, preserving order. |
-| `open_in_default_player` | `files: {title, path}[]` | `void` | Writes `mngr_temp.m3u` into the OS temp folder and opens it with the default application. |
+| `open_in_default_player` | `files: {title, path}[]`, `player?: string` | `void` | Writes `mngr_temp.m3u` into the OS temp folder and opens it with the default application, or with the program at `player` (VLC, mpv, ...) when one is given. The player gets the playlist as its only argument and is left running on its own. A path that isn't a file is refused with a message naming it. On a Mac an `.app` bundle is started through `open -a`. |
 
 ### FFmpeg
 
@@ -102,7 +102,7 @@ FFmpeg and FFprobe are resolved by the `ffmpeg-sidecar` crate: a binary placed n
 | `download_ffmpeg_if_missing` | none | `void` | Downloads and unpacks FFmpeg next to the executable. Emits `ffmpeg_progress` (byte counts) and `status` events (progress while downloading and unpacking, info when done). The app must be restarted afterwards, because the FFMPEG menu is built at startup. |
 | `get_metadata` | `videos: {path, filmId}[]` | `{filmId, metadata}[]` | Runs `ffprobe -show_format -show_streams` in JSON mode with `available_parallelism()` concurrent processes. Failures are logged and the film is left out of the result. Sends a `progress` status (`Getting metadata: N%`) roughly every 50 files. Holds `ProcessingLock`. |
 | `generate_thumbnails` | `videos: {path, filmId}[]` | `void` | One frame per film, saved as `images/thumbs/<filmId>.webp`, scaled to at most 1280 px wide. Skips films that already have a non-empty thumbnail. Tries timestamps `00:02:00`, `00:00:05`, `00:00:00` in order. Writes to a `.tmp.webp` first and renames, so a crash never leaves a half-written thumbnail. Holds `ProcessingLock`. |
-| `transcode` | `src, dest: string` | `void` | Re-encode to H.264 (`libx264 -preset fast -crf 23`, audio copied). Refuses identical paths and an existing destination (`-n`). Deletes the partial output if ffmpeg fails. Runs without a console window on Windows. |
+| `transcode` | `src, dest: string`, `options?: { crf, preset, maxHeight, audio }` | `void` | Re-encode to H.264 with `libx264`. Without options: `-preset fast -crf 23`, original size, audio copied. `crf` is 0 to 51, `preset` one of ffmpeg's x264 presets, `maxHeight` shrinks taller videos (never enlarges), `audio` is `copy` or `aac`. Invalid values are refused before ffmpeg starts. Refuses identical paths and an existing destination (`-n`). Deletes the partial output if ffmpeg fails. Runs without a console window on Windows. |
 
 Returned metadata keeps FFprobe's field names (`streams[].codec_name`, `codec_type`, `width`, `height`; `format.duration`, `size`, `bit_rate`). The frontend converts the three `format` numbers from strings to numbers before storing the JSON in `film.metadata`.
 
@@ -148,13 +148,13 @@ The names say "password" because they are generic keyring wrappers; the only sec
 | `load_playlist` | App > Load Playlist File | Emitted to `main` |
 | `load_videos` | App > Load Videos | Emitted to `main` |
 | `play_playlist` | App > Play Playlist | Emitted to `main` |
-| `settings` | App > Scan Folders | Opens window `settings` (600x600, always on top) |
+| `settings` | App > Settings | Opens window `settings` (820x760, always on top) |
 | `open_drag_drop` | App > Drop Files | Opens window `drag-drop` with OS drag and drop enabled |
 | `tmdb` | Tools > The Movie Database | Opens window `TMDB` (1280x720, not resizable) |
 | `convert_playlist` | Tools > Convert Playlist | Opens window `convert` (600x300) |
 | `data_dir` | Tools > Show data folder | Opens the app data directory |
 | `thumbs` | FFMPEG > Generate Thumbnails | Opens window `thumbs` (maximised) |
-| `transcode` | FFMPEG > Convert Videos | Opens window `transcode` (maximised) |
+| `transcode` | FFMPEG > Convert Videos | Opens window `transcode` (maximised, with OS drag and drop enabled, which on Windows is what delivers the dropped paths) |
 | `metadata` | FFMPEG > Get Metadata | Emitted to `main` |
 | `ffmpeg_version` | FFMPEG > Version / Download FFMPEG | Opens window `ffmpeg_version` (does not disable main) |
 
@@ -205,7 +205,9 @@ Run `cargo test` inside `src-tauri/` (and inside `src-tauri/playzer/` for the li
 - `clean.rs`: duplicate and missing-file removal
 - `exists.rs`: parent folder memoisation
 - `inaccessible.rs`: missing-file detection
-- `load_directory.rs`: extension filter, depth limit, unreadable subfolders (Unix only)
+- `load_directory.rs`: extension filter, depth limit (default and chosen), ignore patterns and wildcard matching, unreadable subfolders (Unix only)
+- `convert.rs`: the ffmpeg arguments built from the transcode options, and the values that are refused
+- `external_player.rs`: the command built for a chosen player, a player that is missing or isn't a program
 - `move_file.rs`: all the refusal rules and the no-overwrite guarantee
 - `duplicates.rs`: hashing and grouping with synthetic images
 - `status.rs`: the JSON shape of status events

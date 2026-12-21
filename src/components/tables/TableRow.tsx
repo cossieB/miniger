@@ -48,7 +48,7 @@ export function TableRow<T extends RowData>(props: Props<T>) {
                 })
             }}
         >
-            <For each={row()?.getAllCells()}>
+            <For each={row()?.getVisibleCells()}>
                 {(cell) => (
                     <td>
                         <FlexRender cell={cell} />

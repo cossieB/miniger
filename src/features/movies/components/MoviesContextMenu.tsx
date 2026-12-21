@@ -1,15 +1,17 @@
 import { batch, For, Show, Suspense } from "solid-js";
 import { state, type PlaylistFile } from "~/state";
+import { preferences } from "~/state/preferences";
 import { invoke } from "@tauri-apps/api/core";
 import { errorMessage } from "~/utils/errorMessage";
 import { createAsync, useAction, useBeforeLeave, useNavigate } from "@solidjs/router";
-import { addFilesToDatabase, editFilm, deleteFilmsByPaths, moveFilmsToProfile, rateFilms } from "../api";
+import { addFilesToDatabase, editFilm, moveFilmsToProfile, rateFilms } from "../api";
+import { useRemoveFilms } from "../hooks/useRemoveFilms";
 import { ProfileIcon } from "~/features/profiles/components/ProfileIcon";
 import type { TActor } from "~/datatypes";
 import { createTempPlaylist } from "~/features/movies/utils/createTempPlaylist";
 import { enc } from "~/utils/encodeDecode";
 import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, StarIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
-import { confirm, open } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { BaseDirectory, join, sep } from "@tauri-apps/api/path";
 import { getFilmByPath } from "../api";
@@ -53,7 +55,7 @@ export default function MoviesContextMenu(props: P) {
     const addAction = useAction(addFilesToDatabase)
     const actors = () => data() ? JSON.parse(data()!.actors as string) as TActor[] : []
     const tags = () => data() ? JSON.parse(data()!.tags as string) as string[] : []
-    const deleteAction = useAction(deleteFilmsByPaths)
+    const { removeFromDatabase, moveToTrash } = useRemoveFilms()
     const updateAction = useAction(editFilm)
     const moveAction = useAction(moveFilmsToProfile)
     const rateAction = useAction(rateFilms)
@@ -119,7 +121,7 @@ export default function MoviesContextMenu(props: P) {
                     }}
                     icon={<FilePlayIcon />}
                 >
-                    Open With Default Player
+                    {preferences.externalPlayer.trim() ? "Open In External Player" : "Open With Default Player"}
                 </ContextMenu.Item>
                 <Show when={data()}>
                     <ContextMenu.SubMenu label="Rate" icon={<StarIcon />}>
@@ -307,12 +309,8 @@ export default function MoviesContextMenu(props: P) {
                         class="danger"
                         icon={<TrashIcon />}
                         onClick={async () => {
-                            const selections = props.getSelectedFilms();
-                            if (selections.length === 0) return
-                            const confirmed = await confirm(`Permanently delete ${selections.length} film${selections.length != 1 ? "s" : ""} from the database?`, { kind: "warning" });
-                            if (!confirmed) return;
-                            await deleteAction(selections.map(film => film.path))
-                            props.contextMenu.close()
+                            if (await removeFromDatabase(props.getSelectedFilms()))
+                                props.contextMenu.close()
                         }}
                     >
                         Remove From Database
@@ -322,22 +320,8 @@ export default function MoviesContextMenu(props: P) {
                     icon={<Trash2Icon />}
                     class="danger"
                     onClick={async () => {
-                        try {
-                            const selections = props.getSelectedFilms()
-                            if (selections.length == 0) return;
-                            const accepted = await confirm(`Move ${selections.length} item to Recycle Bin?`, { title: "Recycle", kind: "warning" })
-                            if (!accepted) return;
-                            const paths: string[] = await invoke("recycle", {
-                                paths: selections.map(item => item.path),
-                            })
-                            if (paths.length != selections.length)
-                                state.status.warn("Some items could not be moved to Recycle Bin")
-                            await deleteAction(paths)
+                        if (await moveToTrash(props.getSelectedFilms()))
                             props.contextMenu.close()
-                        }
-                        catch (error: any) {
-                            state.status.error(error.message)
-                        }
                     }}
                 >
                     Move to Trash

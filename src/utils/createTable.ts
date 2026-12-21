@@ -1,4 +1,4 @@
-import { tableFeatures, columnSizingFeature, rowSortingFeature, columnResizingFeature, createSortedRowModel, sortFn_alphanumeric, sortFn_datetime, sortFn_text, sortFn_basic, createTableHook, rowSelectionFeature, metaHelper } from "@tanstack/solid-table"
+import { tableFeatures, columnSizingFeature, columnVisibilityFeature, rowSortingFeature, columnResizingFeature, createSortedRowModel, sortFn_alphanumeric, sortFn_datetime, sortFn_text, sortFn_basic, createTableHook, rowSelectionFeature, metaHelper } from "@tanstack/solid-table"
 import { LockedCell, TextCell } from "~/components/tables/Cells"
 import { AsyncSelectCell, SelectCell } from "~/components/tables/SelectCell"
 import type { TActor, TFilm, TStudio } from "~/datatypes"
@@ -9,6 +9,7 @@ import { StarRatingCell } from "~/components/tables/StarRating"
 
 const features = tableFeatures({
     columnSizingFeature,
+    columnVisibilityFeature,
     rowSortingFeature,
     columnResizingFeature,
     rowSelectionFeature,

@@ -3,6 +3,7 @@ mod convert;
 mod duplicates;
 mod echo;
 mod exists;
+mod external_player;
 mod explorer;
 mod ffmpeg;
 mod inaccessible;

@@ -67,7 +67,10 @@ Filters read it with `json_extract` and `json_each` (see `conditions()` in `film
 
 ### `app_setting`
 
-Key/value text pairs. The only key in use is `active_profile_id`. It lives in the database, not in a file, so all windows see the same value.
+Key/value text pairs, in the database rather than a file so every window sees the same values.
+
+- `active_profile_id`: the profile that is open.
+- `setting.<name>`: the options in the Settings window, each stored as JSON. They are read and validated in `src/repositories/settingsRepository.ts`: a missing, damaged or out-of-range value falls back to its default. Besides the options shown in the window it holds `duplicateThreshold`, the strictness last used on the duplicates page.
 
 ### `actor_film` and `film_tag`
 
@@ -151,11 +154,11 @@ Review the diff afterwards: the file contains a hand-written `Generated<T>` help
 
 ## Backups
 
-`DatabaseBackupManager` (`src/repositories/backup.service.ts`) is started from `readSession()` on every launch via `initBackup()`.
+`DatabaseBackupManager` (`src/repositories/backup.service.ts`) is started from `readSession()` on every launch via `initBackup()`. How many backups are kept and how often one is made are settings.
 
-- A backup is created only if the newest backup is older than 24 hours **and** the live database file was modified after it. No changes means no new backup.
+- A backup is created only if the newest backup is older than the chosen interval (24 hours by default; 0 means on every launch) **and** the live database file was modified after it. No changes means no new backup.
 - It uses `VACUUM INTO '<file>'`, which produces a consistent, compacted copy while the app is running.
-- Files are named `backups/db_backup_<unix-ms>.db`. Only the 10 newest are kept; older ones are deleted.
+- Files are named `backups/db_backup_<unix-ms>.db`. Only the newest ones are kept (10 by default); older ones are deleted.
 - Failures are logged to the console and never block startup.
 
 To restore, close Miniger, replace `mngr.db` with a chosen backup file renamed to `mngr.db`, and start the app.

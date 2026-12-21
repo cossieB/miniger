@@ -13,6 +13,8 @@ pub fn handle_menu_event(app: &AppHandle, event: MenuEvent) {
                 window::WindowSettings {
                     title: "Convert Videos".into(),
                     maximized: true,
+                    // on Windows the window only gets the dropped paths with this on
+                    drag_drop_enabled: true,
                     ..Default::default()
                 },
             );
@@ -24,10 +26,11 @@ pub fn handle_menu_event(app: &AppHandle, event: MenuEvent) {
                 "/settings",
                 window::WindowSettings {
                     always_on_top: true,
-                    height: 600_f64,
-                    width: 600_f64,
+                    height: 760_f64,
+                    width: 820_f64,
                     maximizable: false,
                     minimizable: false,
+                    title: "Settings".into(),
                     ..Default::default()
                 },
             );

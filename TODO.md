@@ -22,36 +22,52 @@
 
 ### Library
 
-[ ] choose table columns
+[x] choose table columns
 
-[ ] grid card size and what is displayed on each card
+[x] grid card size and what is displayed on each card
 
 ### Playback
 
-[ ] choose double click action: play in app (current action), play in mini player or open with default player
+[x] choose double click action: play in app (current action), play in mini player or open with default player
 
-[ ] remember mini player size
+[x] remember mini player size
 
 [ ] remember playback position per film. option to disable or enable this behaviour
 
-[ ] external player path, such as VLC or mpv, instead of the OS default
+[x] external player path, such as VLC or mpv, instead of the OS default
 
 ### Scanning
 
-[ ] max folder depth
+[x] max folder depth
 
-[ ] ignore patterns eg. "sample", "trailer", folders named "extras"
+[x] ignore patterns eg. "sample", "trailer", folders named "extras"
 
 ### Transcode
 
-[ ] add some options: high, medium, low quality corresponds to crf; speed/size options correspond to x264 -preset; audio; resolution
+[x] add some options: high, medium, low quality corresponds to crf; speed/size options correspond to x264 -preset; audio; resolution
+
+[x] the same options for each video in the Transcode window, plus one bar to set them for all; window redesigned
 
 ### Misc
 
-[ ] shortcuts: Del -> delete from database, Shift + Del -> moves to trash
+[x] shortcuts: Del -> delete from database, Shift + Del -> moves to trash
 
-[ ] backup frequency and number of backups kept. Restore button in UI
+[x] backup frequency and number of backups kept
 
-[ ] toggle for restore session on startup
+[ ] backup restore button in UI
 
-[ ] autotag from TMDB on add.
+[x] toggle for restore session on startup
+
+[x] notification toast duration, including no fading at all
+
+[x] autotag settings: number of cast members to import, and overwrite existing details or only fill empty ones
+
+[x] remember the last duplicate detection threshold
+
+[x] Tab and Shift + Tab in a table: edit the next / previous editable cell
+
+[x] Settings window redesign; menu item renamed from Scan Folders to Settings
+
+## Stretch goals
+
+[ ] convert and stream wmv and other formats webviews can't play

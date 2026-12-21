@@ -1,6 +1,8 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { state, type PlaylistFile } from "~/state";
+import { getSettings } from "~/repositories/settingsRepository";
+import { scanOptions } from "~/features/settings/options";
 
 export async function readDirectories(dirs?: string[]) {
     let directories = dirs;
@@ -11,12 +13,14 @@ export async function readDirectories(dirs?: string[]) {
         directories = selections;
     }
     state.status.progress("Scanning for new files")
+    // how deep to look and what to skip is chosen in the settings
+    const options = scanOptions(await getSettings())
     const files: PlaylistFile[] = []
 
     const unreachable: string[] = []
     for (const directory of directories) {
         try {
-            const fileList: { title: string, path: string }[] = await invoke('load_directory', { path: directory });
+            const fileList: { title: string, path: string }[] = await invoke('load_directory', { path: directory, ...options });
             for (const file of fileList) {
                 files.push(file)
             }

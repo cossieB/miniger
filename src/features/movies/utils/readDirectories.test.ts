@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const invoke = vi.hoisted(() => vi.fn())
 vi.mock("@tauri-apps/api/core", () => ({ invoke }))
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }))
+const getSettings = vi.hoisted(() => vi.fn())
+vi.mock("~/repositories/settingsRepository", () => ({ getSettings }))
 
 import { readDirectories } from "./readDirectories"
 import { state } from "~/state"
@@ -11,6 +13,8 @@ import { state } from "~/state"
 describe("readDirectories", () => {
     beforeEach(() => {
         invoke.mockReset()
+        getSettings.mockReset()
+        getSettings.mockResolvedValue({ scanMaxDepth: 3, scanIgnore: "" })
         vi.spyOn(console, "error").mockImplementation(() => {})
     })
 
@@ -23,6 +27,14 @@ describe("readDirectories", () => {
         expect(files?.map(f => f.path)).toEqual(["/one/a.mp4", "/two/a.mp4"])
         expect(state.status.items.at(-1)?.message).toContain("/offline")
         expect(state.status.items.at(-1)?.message).not.toContain("[object Object]")
+    })
+
+    it("scans as deep as the settings say and skips what they list", async () => {
+        getSettings.mockResolvedValue({ scanMaxDepth: 6, scanIgnore: "*sample*\n\n# not a pattern\n  extras  \n" })
+        invoke.mockResolvedValue([])
+        await readDirectories(["/one", "/two"])
+        for (const path of ["/one", "/two"])
+            expect(invoke).toHaveBeenCalledWith("load_directory", { path, maxDepth: 6, ignore: ["*sample*", "extras"] })
     })
 
     it("reports success when every folder is readable", async () => {

@@ -12,6 +12,8 @@ import { activeView } from "~/layouts/main-window/top-bar/ViewToggle";
 import type { SessionJSON } from "~/utils/session";
 import type { StatusEvent } from "~/events/types";
 import { movieGridSort } from "~/features/movies/contexts/MovieDataContext";
+import { getSettings } from "~/repositories/settingsRepository";
+import { applySettings } from "~/state/preferences";
 
 getAllWindows().then(windows => {
     const mainWindow = windows.find(w => w.label === "main")!
@@ -40,6 +42,7 @@ getAllWindows().then(windows => {
                 }),
                 sidePanelWidth: unwrap(state.sidePanel.width) / window.innerWidth,
                 treeWidth: unwrap(state.tree.width) / window.innerWidth,
+                miniplayerHeight: unwrap(state.miniplayer.height) / window.innerHeight,
             };
 
             await writeTextFile("session.json", JSON.stringify(data), {
@@ -50,6 +53,11 @@ getAllWindows().then(windows => {
         } finally {
             await mainWindow.destroy();
         }
+    })
+
+    // the settings window changed something that should apply straight away
+    mainWindow.listen("settings-changed", async () => {
+        applySettings(await getSettings())
     })
 
     mainWindow.listen("update-films", async () => {

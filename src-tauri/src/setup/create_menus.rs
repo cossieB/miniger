@@ -8,7 +8,7 @@ pub fn create_menus(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let app_submenu = SubmenuBuilder::new(app, "App")
         .text("load_playlist", "Load Playlist File")
         .text("load_videos", "Load Videos")
-        .text("settings", "Scan Folders")
+        .text("settings", "Settings")
         .text("play_playlist", "Play Playlist")
         .text("open_drag_drop", "Drop Files")
         .quit()

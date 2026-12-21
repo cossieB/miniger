@@ -1,8 +1,9 @@
 import { createAsync } from "@solidjs/router";
 import { splitProps, createSignal, createEffect, Show, For, type ComponentProps, createMemo } from "solid-js";
-import { TABLE_CELL_HEIGHT } from "~/constants";
+import { TABLE_CELL_HEIGHT, TABLE_HEADER_HEIGHT } from "~/constants";
 import clickOutside from "~/lib/clickOutside";
 import { useCellContext } from "~/utils/createTable";
+import { createCellEditing, EDITABLE_CELL, tabFrom } from "./editing";
 import styles from "./SelectCell.module.css";
 import { ChevronDownIcon, Loader } from "lucide-solid";
 
@@ -20,10 +21,13 @@ export function SelectCell(props: SelectCellProps) {
     const [local, selectProps] = splitProps(props, ["options", "onUpdate"]);
 
     const cell = useCellContext<string>();
-    const [edit, setEdit] = createSignal(false);
+    const editing = createCellEditing(cell.id)
+    const edit = editing.editing
+    const setEdit = (on: boolean) => on ? editing.start() : editing.stop()
     const [loading, setLoading] = createSignal(false);
     const [value, setValue] = createSignal(String(props.initialValue ?? ""))
 
+    let wrapperRef!: HTMLDivElement;
     let selectRef!: HTMLSelectElement;
     let isCancelled = false;
 
@@ -42,7 +46,16 @@ export function SelectCell(props: SelectCellProps) {
     createEffect(() => {
         if (edit()) {
             isCancelled = false;
-            setTimeout(() => selectRef?.showPicker(), 0);
+            setTimeout(() => {
+                selectRef?.focus();
+                // a cell that was tabbed into takes the keyboard: arrows change it, Tab moves on
+                if (editing.viaKeyboard()) return;
+                try {
+                    selectRef?.showPicker();
+                } catch {
+                    // the browser only opens it for a click or key press; the focused select still works
+                }
+            }, 0);
         }
     });
 
@@ -65,15 +78,19 @@ export function SelectCell(props: SelectCellProps) {
             setLoading(false);
         }
 
-        setEdit(false);
+        // a cell edited with the keyboard stays open, so the next arrow key or Tab still reaches it
+        if (!editing.viaKeyboard()) setEdit(false);
     };
 
     return (
         <div
+            ref={wrapperRef}
+            {...{ [EDITABLE_CELL]: cell.id }}
             class={styles.cellWrapper}
             style={{
                 width: `${cell.column.getSize()}px`,
-                height: `${TABLE_CELL_HEIGHT}px`
+                height: `${TABLE_CELL_HEIGHT}px`,
+                "scroll-margin-top": `${TABLE_HEADER_HEIGHT}px`
             }}
             use:clickOutside={() => {
                 setEdit(false)
@@ -113,6 +130,8 @@ export function SelectCell(props: SelectCellProps) {
                                 isCancelled = true;
                                 setEdit(false);
                             }
+                            if (e.key === "Tab")
+                                tabFrom(e, wrapperRef, handleSave, () => setEdit(false))
                         }}
                     >
                         <option value="">Unknown</option>

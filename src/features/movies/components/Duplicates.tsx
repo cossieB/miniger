@@ -4,11 +4,12 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { appDataDir, join, sep } from "@tauri-apps/api/path";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { CopyIcon, FilmIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-solid";
-import { batch, createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import { batch, createEffect, createMemo, createResource, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import { state } from "~/state";
 import { formatBytes, secondsToTime } from "~/utils/conversions";
 import { errorMessage } from "~/utils/errorMessage";
+import { getSettings, MAX_DUPLICATE_THRESHOLD, setSetting } from "~/repositories/settingsRepository";
 import { findDuplicateMovies, getFilms, type DuplicateScan } from "../api";
 import { describeCopy, rankCopies, type Copy } from "../utils/duplicates";
 import MoviesContextMenu from "./MoviesContextMenu";
@@ -16,8 +17,7 @@ import styles from "./Duplicates.module.css"
 
 const dir = await join(await appDataDir(), "images", "thumbs")
 
-const DEFAULT_THRESHOLD = 2
-const MAX_THRESHOLD = 12
+const MAX_THRESHOLD = MAX_DUPLICATE_THRESHOLD
 /** groups drawn at a time: a loose threshold on a big library can produce thousands */
 const PAGE = 50
 
@@ -32,6 +32,16 @@ function plural(n: number, word: string) {
 }
 
 export default function Duplicates() {
+    // the page scans as soon as it opens, so the strictness from last time has to be known first
+    const [saved] = createResource(async () => (await getSettings()).duplicateThreshold)
+    return (
+        <Show when={saved.state === "ready"}>
+            <DuplicatesPage initialThreshold={saved()!} />
+        </Show>
+    )
+}
+
+function DuplicatesPage(props: { initialThreshold: number }) {
     const navigate = useNavigate()
     const films = createAsync(() => getFilms(), { initialValue: [] })
     const filmsById = createMemo(() => new Map(films().map(f => [f.filmId, f])))
@@ -40,9 +50,9 @@ export default function Duplicates() {
     const [scanning, setScanning] = createSignal(false)
     const [generating, setGenerating] = createSignal(false)
     /** what the last scan used */
-    const [threshold, setThreshold] = createSignal(DEFAULT_THRESHOLD)
+    const [threshold, setThreshold] = createSignal(props.initialThreshold)
     /** where the slider is while it is being dragged */
-    const [sliderValue, setSliderValue] = createSignal(DEFAULT_THRESHOLD)
+    const [sliderValue, setSliderValue] = createSignal(props.initialThreshold)
     const [shown, setShown] = createSignal(PAGE)
     const [thumbVersion, setThumbVersion] = createSignal(Date.now())
     const selected = new ReactiveSet<number>()
@@ -149,7 +159,12 @@ export default function Duplicates() {
                         value={sliderValue()}
                         disabled={busy()}
                         onInput={e => setSliderValue(e.currentTarget.valueAsNumber)}
-                        onChange={e => setThreshold(e.currentTarget.valueAsNumber)}
+                        onChange={e => {
+                            const value = e.currentTarget.valueAsNumber
+                            setThreshold(value)
+                            // remembered for the next time the page is opened
+                            setSetting("duplicateThreshold", value).catch(error => console.error("Could not save the threshold", error))
+                        }}
                     />
                     <span>Loose</span>
                     <output>{strictness(sliderValue())}</output>

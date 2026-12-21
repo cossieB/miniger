@@ -2,11 +2,12 @@ import { createAsync } from "@solidjs/router";
 import { XIcon } from "lucide-solid";
 import { createSignal, createEffect, createMemo, Show, For } from "solid-js";
 import { Portal } from "solid-js/web";
-import { TABLE_CELL_HEIGHT } from "~/constants";
+import { TABLE_CELL_HEIGHT, TABLE_HEADER_HEIGHT } from "~/constants";
 import clickOutside from "~/lib/clickOutside";
 import { useCellContext } from "~/utils/createTable";
 import styles from "./TagsCell.module.css";
 import { getTags } from "~/features/tags/api";
+import { createCellEditing, EDITABLE_CELL, tabFrom } from "./editing";
 
 false && clickOutside
 
@@ -28,11 +29,14 @@ function SpinnerIcon(props: { class?: string }) {
 export function TagsCell(props: TagsCellProps) {
     const cell = useCellContext<string[]>();
     const allTags = createAsync(() => getTags(), { initialValue: [] })
-    const [edit, setEdit] = createSignal(false);
+    const editing = createCellEditing(cell.id)
+    const edit = editing.editing
+    const setEdit = (on: boolean) => on ? editing.start() : editing.stop()
     const [loading, setLoading] = createSignal(false);
     const [draftTags, setDraftTags] = createSignal<string[]>([]);
     const [inputValue, setInputValue] = createSignal("");
 
+    let wrapperRef!: HTMLDivElement;
     let inputRef!: HTMLInputElement;
     let containerRef!: HTMLDivElement;
     let isCancelled = false;
@@ -97,6 +101,9 @@ export function TagsCell(props: TagsCellProps) {
             isCancelled = true;
             setEdit(false);
         }
+        else if (e.key === "Tab") {
+            tabFrom(e, wrapperRef, handleSave, () => setEdit(false))
+        }
     };
 
     const handleSave = async () => {
@@ -131,6 +138,8 @@ export function TagsCell(props: TagsCellProps) {
 
     return (
         <div
+            ref={wrapperRef}
+            {...{ [EDITABLE_CELL]: cell.id }}
             class={styles.cellWrapper}
             classList={{ 
                 [styles.overflowHidden]: !edit(),
@@ -139,6 +148,7 @@ export function TagsCell(props: TagsCellProps) {
             style={{
                 width: `${cell.column.getSize()}px`,
                 height: `${TABLE_CELL_HEIGHT}px`,
+                "scroll-margin-top": `${TABLE_HEADER_HEIGHT}px`,
                 "anchor-name": "--tags-cell" + cell.id
             }}
         >

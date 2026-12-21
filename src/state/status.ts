@@ -23,7 +23,9 @@ type Status = {
     dismissAll(): void
 }
 
-const INFO_TOAST_MS = 6000
+export const DEFAULT_INFO_TOAST_MS = 6000
+/** how long an information toast stays up; 0 keeps it until it is dismissed */
+let infoToastMs = DEFAULT_INFO_TOAST_MS
 let nextId = 0
 const timers = new Map<number, ReturnType<typeof setTimeout>>()
 
@@ -37,8 +39,13 @@ function notify(severity: Severity, message: string) {
         { id, severity, message, toast: true }
     ].slice(-50))
     // as in VS Code: information fades into the bell, problems stay until dismissed
-    if (severity === "info")
-        timers.set(id, setTimeout(() => status.hide(id), INFO_TOAST_MS))
+    if (severity === "info" && infoToastMs > 0)
+        timers.set(id, setTimeout(() => status.hide(id), infoToastMs))
+}
+
+/** Applies to toasts shown from now on. 0 turns fading off. */
+export function setInfoToastDuration(ms: number) {
+    infoToastMs = Number.isFinite(ms) && ms > 0 ? ms : 0
 }
 
 export const [status, setStatus] = createStore<Status>({

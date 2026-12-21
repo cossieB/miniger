@@ -36,11 +36,11 @@ The app is a single bundle that serves several windows. Each window is a separat
 | Window label | Route | Opened by | Purpose |
 |---|---|---|---|
 | `main` | `/splash` then everything under `MainWindow` | `tauri.conf.json` | Library, player, side panel |
-| `settings` | `/settings` | Menu: App > Scan Folders | Watched folders, per-folder profile, scan on startup |
+| `settings` | `/settings` | Menu: App > Settings | Watched folders, scanning rules, playback, startup, notifications, backups and transcoding options. Every change is saved as it is made |
 | `convert` | `/convert` | Menu: Tools > Convert Playlist | Convert between playlist formats |
 | `drag-drop` | `/dragdrop` | Menu: App > Drop Files | Drop zone for files and folders into the side panel |
 | `thumbs` | `/thumbs` | Menu: FFMPEG > Generate Thumbnails | Pick films and generate thumbnails |
-| `transcode` | `/transcode` | Menu: FFMPEG > Convert Videos | Re-encode videos to H.264 |
+| `transcode` | `/transcode` | Menu: FFMPEG > Convert Videos | Re-encode dropped videos to H.264. Every video has its own quality, speed, size and audio options, starting from the settings; one bar sets them for all. Videos are converted one after another |
 | `ffmpeg_version` | `/ffmpeg_version` | Menu: FFMPEG > Version / Download | Show versions, download FFmpeg |
 | `TMDB` | `/tmdb` | Menu: Tools > The Movie Database | Store the API key, bulk-tag films and actors |
 
@@ -54,7 +54,7 @@ Consequences you need to keep in mind:
 
 1. `main.rs` builds the Tauri app: registers plugins, runs `setup::create_dirs`, builds the native menu, and stores the shared state objects `ProcessingLock` and `ThumbHashCache`.
 2. The main window opens at `/splash`. The `Splash` component calls `readSession()`.
-3. `readSession()` loads profiles (and creates the default "Movies" profile if none exist), reads `session.json`, runs the daily database backup, restores sort order, view mode, side panel contents and panel widths, then navigates to the last visited location (default `/`).
+3. `readSession()` loads profiles (and creates the default "Movies" profile if none exist), reads the settings, reads `session.json`, runs the database backup (as often as the settings say), restores the panel sizes and, unless the *restore session* setting is off, the sort order, view mode and side panel contents, then navigates to the last visited location (default `/`).
 4. The main layout mounts and calls `useWatchJson()`, which waits one second, then scans every folder in `watch.json` that has `scanOnStart` set and adds new files to the database. Newly added files immediately go through `ffprobe`.
 5. On close, the `tauri://close-requested` listener writes `session.json` and then destroys the window.
 
@@ -63,7 +63,7 @@ Consequences you need to keep in mind:
 ### Adding a folder to the library
 
 ```
-Home / Settings  ──readDirectories()──►  invoke("load_directory")   (Rust: walk disk, depth ≤ 3)
+Home / Settings  ──readDirectories()──►  invoke("load_directory")   (Rust: walk disk, depth and ignore patterns from the settings)
         │
         ▼
 addFilesToDatabase action  ──►  filmRepo.addFilms()   INSERT … ON CONFLICT(path) DO NOTHING
@@ -94,6 +94,7 @@ Events cross the Rust/webview and window/window boundaries.
 |---|---|---|---|
 | `status` | Rust commands, secondary windows | `main` (and the FFmpeg window) | `{ kind, message }`. See [Status messages](#status-messages). |
 | `update-films` | Settings window | `main` | Revalidate the film queries and clear the busy status |
+| `settings-changed` | Settings window, after each saved change | `main` | Re-read the settings into `state/preferences.ts` so they apply without a restart (toast duration, double-click action) |
 | `ffmpeg_progress` | `download_ffmpeg_if_missing` | `DownloadFfmpeg` window | `{ downloaded, total, isDownloading }` |
 | `load_playlist`, `load_videos`, `play_playlist`, `metadata` | Native menu (fallthrough in `handle_menu_event`) | `main` | Menu action with no dedicated window |
 | `drop_ready` | `DragDrop` window | `main` | Asks `main` to send the side panel list back |
@@ -111,7 +112,7 @@ onMount(async () => {
 })
 ```
 
-Every window in this app currently has a single page for its whole life, so no manual `unlisten` calls exist. `onMount` listeners in `Convert` and `Transcode` rely on window destruction. The main window's `tauri://close-requested` listener is deliberate: it saves the session, and having a JS listener on that event is what prevents Tauri from closing the window before the save finishes.
+Every window in this app currently has a single page for its whole life, so no manual `unlisten` calls exist. `onMount` listeners in `Convert` rely on window destruction (`Transcode` removes its own when it unmounts). The main window's `tauri://close-requested` listener is deliberate: it saves the session, and having a JS listener on that event is what prevents Tauri from closing the window before the save finishes.
 
 ### Status messages
 
@@ -144,12 +145,12 @@ Everything the app creates lives in the Tauri app data directory. The bundle ide
 | Path (relative to app data) | Created by | Content |
 |---|---|---|
 | `mngr.db` | `tauri-plugin-sql` | The SQLite database |
-| `backups/db_backup_<unix-ms>.db` | `DatabaseBackupManager` | Rolling database backups (max 10) |
+| `backups/db_backup_<unix-ms>.db` | `DatabaseBackupManager` | Rolling database backups (10 by default, see Settings) |
 | `images/thumbs/<filmId>.webp` | `generate_thumbnails` | Frame grab, at most 1280 px wide |
 | `images/posters/<filmId>.webp` | TMDB tagging | Movie poster |
 | `images/actors/<actorId>.webp` | Actor form / TMDB | Actor photo |
 | `watch.json` | Settings window | Watched folders: `[{ path, scanOnStart, profileId }]` |
-| `session.json` | `main` on close | Last location, view, sort, side panel, panel widths |
+| `session.json` | `main` on close | Last location, view, sort, side panel, panel widths, miniplayer height |
 | `log.txt` | Rust `logger()` and the frontend (the `Move` action in the context menu) | Error log, one entry per line. Written only when a secondary window fails to open or moving a file fails |
 
 Images are named after the **row id** and are deleted together with their row (`utils/deleteImages.ts`). SQLite may reuse ids after a delete, which is why a stale image must never be left behind.

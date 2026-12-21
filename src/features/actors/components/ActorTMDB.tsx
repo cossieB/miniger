@@ -2,6 +2,8 @@ import { createAsync, query, revalidate } from "@solidjs/router";
 import { invoke } from "@tauri-apps/api/core";
 import { createEffect, createSignal, For, on, Suspense, type Accessor, type Setter } from "solid-js";
 import { TMDBClient } from "~/features/tmdb/api";
+import { saveActorMatch } from "~/features/tmdb/saveMatch";
+import { preferences } from "~/state/preferences";
 import { cleanTitle } from "~/features/tmdb/utils/cleanTitle";
 import { state } from "~/state";
 import type { TMDBActorDialog } from "~/state/dialog";
@@ -77,18 +79,12 @@ function SearchResult(props: Props) {
             const detail = await tmdbCient.detail(props.item.id, "person")
             if (!detail) return;
             tmdbId = detail.id
-            await db.updateTable("actor")
-                .set({
-                    name: detail.name,
-                    gender: detail.gender === 1 ? "F" : detail.gender === 2 ? "M" : undefined,
-                    dob: detail.birthday,
-                    tmdbId: detail.id
-                })
-                .where("actor.actorId", "=", dialog().data.actorId)
-                .execute()
+            // chosen in the settings: replace what the actor has, or only fill in what is empty
+            const overwrite = preferences.autotagOverwrite
+            await saveActorMatch(dialog().data.actorId, detail, overwrite)
 
             const imgExists = await exists(await join(await appDataDir(), "images", ImgSubfolder.Actors, `${dialog().data.actorId}.webp`));
-            if (detail.profile_path && !imgExists)
+            if (detail.profile_path && (overwrite || !imgExists))
                 await downloadImage(`${TMDB_IMG_PATH}original${detail.profile_path}`, dialog().data.actorId, ImgSubfolder.Actors)
             await revalidate([getActors.key, getActor.keyFor(dialog().data.actorId)])
             document.querySelector<HTMLButtonElement>('button[formmethod="dialog"')?.click();

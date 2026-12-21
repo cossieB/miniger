@@ -5,6 +5,8 @@ import { state } from "../state";
 import videoExtensions from "../videoExtensions.json"
 import { getAllWindows } from "@tauri-apps/api/window";
 import type { DropPayload } from "./types";
+import { getSettings } from "~/repositories/settingsRepository";
+import { scanOptions } from "~/features/settings/options";
 
 let prevElem: HTMLElement | null = null;
 
@@ -42,7 +44,8 @@ getAllWindows().then(async windows => {
             }
             if (details.isDirectory) {
                 const fileList: { title: string; path: string; }[] = await invoke("load_directory", {
-                    path
+                    path,
+                    ...scanOptions(await getSettings())
                 })
                 state.sidePanel.insertAt(i, fileList)
             }

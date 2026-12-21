@@ -64,7 +64,7 @@ export function TableBody<TData extends object>(props: Props<TData>) {
                                     })
                                 }}
                             >
-                                <For each={row()?.getAllCells()}>
+                                <For each={row()?.getVisibleCells()}>
                                     {(cell) => (
                                         <table.AppCell cell={cell}>
                                             {cell => (

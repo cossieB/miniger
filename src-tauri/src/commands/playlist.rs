@@ -2,6 +2,8 @@ use playzer::{format, reader_writer, FileInfo};
 
 use crate::{blocking, AppError};
 
+use super::external_player::start_player;
+
 #[tauri::command]
 pub async fn read_playlist(playlist: String) -> Result<Vec<FileInfo>, String> {
     blocking(move || read(&playlist)).await.map_err(into_string)?
@@ -22,14 +24,18 @@ pub async fn convert_playlist(source: String, destination: String) -> Result<(),
     .map_err(AppError::from)
 }
 
-/// Writes a temporary playlist and opens it with the system's default player. Done here so the
-/// webview doesn't need permission to open arbitrary paths.
+/// Writes a temporary playlist and opens it with the system's default player, or with `player`
+/// (the path of VLC, mpv, ...) when one is given. Done here so the webview doesn't need permission
+/// to open arbitrary paths.
 #[tauri::command]
-pub async fn open_in_default_player(files: Vec<FileInfo>) -> Result<(), AppError> {
+pub async fn open_in_default_player(files: Vec<FileInfo>, player: Option<String>) -> Result<(), AppError> {
     blocking(move || -> Result<(), AppError> {
         let path = std::env::temp_dir().join("mngr_temp.m3u").to_string_lossy().into_owned();
         save(path.clone(), files)?;
-        tauri_plugin_opener::open_path(path, None::<&str>).map_err(|e| AppError::new(e.to_string()))
+        match player.as_deref().map(str::trim).filter(|player| !player.is_empty()) {
+            Some(player) => start_player(player, &path),
+            None => tauri_plugin_opener::open_path(path, None::<&str>).map_err(|e| AppError::new(e.to_string())),
+        }
     })
     .await?
 }
