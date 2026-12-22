@@ -2,6 +2,7 @@ import { createEffect, onCleanup } from "solid-js";
 import { useControls } from "../hooks/useControls";
 import { on } from "solid-js";
 import { state } from "~/state";
+import { createPlaybackMemory } from "../hooks/usePlaybackMemory";
 
 type P = {
     ref: HTMLVideoElement;
@@ -16,6 +17,8 @@ export function CustomVideo(props: P) {
     let t: number
     
     const {playNext, currentVideo} = useControls();
+    // carries a film on from where it was stopped
+    const memory = createPlaybackMemory(() => currentVideo()?.filmId)
     
     onCleanup(() => {
         clearTimeout(t);
@@ -31,18 +34,27 @@ export function CustomVideo(props: P) {
             src={props.src}
             ontimeupdate={e => {
                 props.setTime(e.currentTarget.currentTime / e.currentTarget.duration * 100);
+                memory.onTimeUpdate(e.currentTarget)
             }}
-            oncanplay={(e) => {
-                if (!e.currentTarget.ended) {
-                    e.currentTarget.play();
+            oncanplay={async (e) => {
+                const video = e.currentTarget
+                // goes to where the film was stopped, if it was, before it starts
+                await memory.onCanPlay(video)
+                if (!video.ended) {
+                    video.play();
                 }
             }}
             onended={(e) => {
+                memory.onEnded()
                 props.setIsPlaying(false);
                 e.currentTarget.pause();
             }}
-            onplaying={() => props.setIsPlaying(true)}
-            onpause={() => {
+            onplaying={() => {
+                memory.onPlaying()
+                props.setIsPlaying(true)
+            }}
+            onpause={(e) => {
+                memory.onPause(e.currentTarget)
                 props.setIsPlaying(false);
             }}
             onclick={(e) => {

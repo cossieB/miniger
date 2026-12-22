@@ -10,12 +10,13 @@ import { ProfileIcon } from "~/features/profiles/components/ProfileIcon";
 import type { TActor } from "~/datatypes";
 import { createTempPlaylist } from "~/features/movies/utils/createTempPlaylist";
 import { enc } from "~/utils/encodeDecode";
-import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, StarIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
+import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, HistoryIcon, ListVideoIcon, PencilIcon, PlayIcon, ScissorsIcon, SearchCodeIcon, StarIcon, TagIcon, Trash2Icon, TrashIcon } from "lucide-solid";
 import { open } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { BaseDirectory, join, sep } from "@tauri-apps/api/path";
 import { getFilmByPath } from "../api";
 import { ContextMenu } from "~/components/context-menu/ContextMenu";
+import { clearProgress } from "~/repositories/progressRepository";
 
 type P = ({
     isMainPanel: true;
@@ -105,7 +106,7 @@ export default function MoviesContextMenu(props: P) {
                 </Show>
                 <ContextMenu.Item
                     icon={<PlayIcon />}
-                    onClick={() => state.miniplayer.setVideo({ path: props.contextMenu.data.path, title: props.contextMenu.data.title })}
+                    onClick={() => state.miniplayer.setVideo({ path: props.contextMenu.data.path, title: props.contextMenu.data.title, filmId: props.contextMenu.data.filmId })}
                 >
                     Play In Miniplayer
                 </ContextMenu.Item>
@@ -142,6 +143,27 @@ export default function MoviesContextMenu(props: P) {
                             }
                         </For>
                     </ContextMenu.SubMenu>
+                </Show>
+                <Show when={data()}>
+                    <ContextMenu.Item
+                        icon={<HistoryIcon />}
+                        onClick={async () => {
+                            // like Rate: the side panel has no selection when you right-click a single item
+                            const selected = props.getSelectedFilms()
+                            const films = selected.some(f => f.path === props.contextMenu.data.path)
+                                ? selected : [props.contextMenu.data]
+                            const ids = films.map(film => film.filmId).filter(id => id !== undefined)
+                            try {
+                                await clearProgress(ids.length > 0 ? ids : [data()!.filmId])
+                                state.status.info("Playback position reset")
+                            } catch (error) {
+                                state.status.error(errorMessage(error))
+                            }
+                            props.contextMenu.close()
+                        }}
+                    >
+                        Reset Playback Position
+                    </ContextMenu.Item>
                 </Show>
                 <Show when={tags().length > 0}>
                     <ContextMenu.SubMenu label="More From Genre" icon={<TagIcon />} >

@@ -19,6 +19,7 @@ describe("settings", () => {
         expect(DEFAULT_SETTINGS).toMatchObject({
             restoreSession: true,
             doubleClickAction: "play",
+            rememberPlaybackPosition: true,
             autotagCastLimit: 5,
             autotagOverwrite: true,
             externalPlayer: "",

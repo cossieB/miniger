@@ -10,7 +10,7 @@ export async function openFilm(
 ) {
     switch (action) {
         case "miniplayer":
-            state.miniplayer.setVideo({ path: film.path, title: film.title })
+            state.miniplayer.setVideo({ path: film.path, title: film.title, filmId: film.filmId })
             return
         case "external":
             // reports a missing file or a player that won't start itself

@@ -32,7 +32,7 @@
 
 [x] remember mini player size
 
-[ ] remember playback position per film. option to disable or enable this behaviour
+[x] remember playback position per film. option to disable or enable this behaviour
 
 [x] external player path, such as VLC or mpv, instead of the OS default
 

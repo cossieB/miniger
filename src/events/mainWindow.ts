@@ -14,6 +14,7 @@ import type { StatusEvent } from "~/events/types";
 import { movieGridSort } from "~/features/movies/contexts/MovieDataContext";
 import { getSettings } from "~/repositories/settingsRepository";
 import { applySettings } from "~/state/preferences";
+import { flushPlaybackMemory } from "~/features/media/hooks/usePlaybackMemory";
 
 getAllWindows().then(windows => {
     const mainWindow = windows.find(w => w.label === "main")!
@@ -31,6 +32,8 @@ getAllWindows().then(windows => {
     // A JS listener on close-requested stops Tauri from closing the window by itself,
     // so destroy() must always run, even if saving the session fails.
     mainWindow.listen("tauri://close-requested", async () => {
+        // where a film that is playing has got to
+        await flushPlaybackMemory().catch(error => console.error("Could not save the playback position", error))
         try {
             const data: SessionJSON = {
                 location: window.location.pathname + window.location.search,

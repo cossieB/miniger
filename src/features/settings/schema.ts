@@ -24,6 +24,9 @@ export const SettingsSchema = z.object({
     /** whether autotag replaces what a film or actor already has, or only fills in what is empty */
     autotagOverwrite: z.boolean().default(true).catch(true),
 
+    /** carry on a film from where it was stopped, in the player and the miniplayer */
+    rememberPlaybackPosition: z.boolean().default(true).catch(true),
+
     /** what a double-click on a poster in the grid does */
     doubleClickAction: z.enum(["play", "miniplayer", "external"]).default("play").catch("play"),
 

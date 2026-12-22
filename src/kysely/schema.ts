@@ -43,6 +43,13 @@ export interface Film {
   tmdbId: number | null;
 }
 
+export interface FilmProgress {
+  duration: number;
+  filmId: number;
+  position: number;
+  updatedAt: Generated<string>;
+}
+
 export interface FilmTag {
   filmId: number;
   tag: string;
@@ -76,6 +83,7 @@ export interface DB {
   actorFilm: ActorFilm;
   appSetting: AppSetting;
   film: Film;
+  filmProgress: FilmProgress;
   filmTag: FilmTag;
   profile: Profile;
   studio: Studio;

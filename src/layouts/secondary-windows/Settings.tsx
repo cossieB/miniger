@@ -261,6 +261,12 @@ export function Settings() {
 
                     <Section title="Playback" description="What happens when you open a title.">
                         <Row
+                            label="Remember where you stopped"
+                            hint="Carry a film on from where you left off when you play it again, in the player and the miniplayer. Films opened in an external player aren't remembered. Turning this off keeps what has been saved, but ignores it."
+                        >
+                            <Toggle checked={prefs.rememberPlaybackPosition} onChange={checked => change("rememberPlaybackPosition", checked)} />
+                        </Row>
+                        <Row
                             label="Double-click a title"
                             hint="In the poster grid. In the table, a double-click edits a cell instead."
                         >

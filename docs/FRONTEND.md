@@ -214,3 +214,15 @@ The editable cells (`TextCell`, `SelectCell`, `TagsCell`) share one piece of sta
 - **Tab / Shift + Tab** saves the cell and edits the next / previous editable cell in reading order, continuing on the next row at the end of a row. It skips hidden columns, and cells that can't be edited with a keyboard (cast and rating, whose editors are a popover and a click widget). In the last cell it just ends the editing.
 - A cell reached with Tab takes keyboard input at once (a select is focused, not opened), and a select edited that way stays in edit mode after an arrow key changes it.
 - Editable cells mark their element with `data-editable-cell="<cell id>"`; `neighbourCell()` finds the next one in the DOM of the same table. A row that isn't drawn yet (the table is virtualised) can't be tabbed into.
+
+## Remembering where a film was stopped
+
+`createPlaybackMemory(filmId)` (`features/media/hooks/usePlaybackMemory.ts`) is used by both players, the full player (`CustomVideo`) and the `Miniplayer`. It returns handlers for the `<video>`'s events. The film is passed as a function, and is `undefined` for a file that isn't in the library, which is never remembered. Films opened in an external player can't be followed.
+
+- **Restoring** happens on the first `canplay` of a film, before it starts: the saved position is looked up (already asked for when the film was chosen), checked with `resumeAt()`, and the video is moved there with a toast "Resuming at 12:34". The players wait for it before calling `play()`.
+- **Saving** is every ten seconds of playing, on pause, when another film is chosen, when the player is closed or unmounted, and when the window is closing (`flushPlaybackMemory()` in the close handler of `events/mainWindow.ts`).
+- A film is only followed once its saved position has been put back, and not while the video is seeking. Without that, the start of the video that `timeupdate` reports before the move would be saved over the position it was about to resume from.
+- Reaching the end deletes the position and stops following the film until it is played again.
+- The *Remember where you stopped* setting (`rememberPlaybackPosition`) is read each time, so it takes effect at once. Turned off, nothing is looked up, saved or deleted, and what is already saved is kept.
+- The miniplayer used to start with the `autoplay` attribute; it now starts itself on the first `canplay` of each video, so that it can go to the saved position first. It doesn't start again after the person seeks.
+- *Reset Playback Position* in the context menu deletes the position of the selected films.

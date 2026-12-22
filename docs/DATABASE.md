@@ -12,6 +12,7 @@ erDiagram
     film    ||--o{ film_tag : "tagged"
     film    ||--o{ actor_film : "cast"
     actor   ||--o{ actor_film : "appears in"
+    film    ||--o| film_progress : "stopped at"
     app_setting {
         text key PK
         text value
@@ -22,7 +23,7 @@ Profiles scope **films, tags and auto playlists**. Actors and studios are shared
 
 ## Tables
 
-Source of truth: `src-tauri/src/migrations/001_initial.sql`.
+Source of truth: the files in `src-tauri/src/migrations/` (`001_initial.sql`, then `002_film_progress.sql`).
 
 ### `film`
 
@@ -80,6 +81,12 @@ Join tables. `actor_film(actor_id, film_id)` and `film_tag(film_id, tag)` have c
 
 Saved searches. `playlist_id` PK, `profile_id` (cascade), `name`, `criteria` (JSON-encoded `FilmFilters`, for example `{"minRating":5}`). Evaluated on demand; no film ids are stored.
 
+### `film_progress`
+
+Where a film was last stopped, so playing it again carries on from there. `film_id` is the primary key (one row per film, `ON DELETE CASCADE`), `position` is in seconds, `duration` is the length of the file when the position was saved, and `updated_at` says when. It is a table of its own, and not columns on `film`, so that saving a position every ten seconds while a film plays doesn't touch the rows the grid and table are built from, or make them reload. Written with a single upsert and no transaction (`src/repositories/progressRepository.ts`).
+
+A row exists only for a film that is part-way through: a position under five seconds, or within the last ten seconds or 5%, is not kept (the row is deleted), and neither is one for a film that isn't in the library. A position is ignored when `duration` no longer matches the file, which happens when it is replaced or converted. The rules are in `src/features/media/utils/resume.ts`.
+
 ### Defaults inserted by the migration
 
 - Profile `Movies` (id 1) and `app_setting('active_profile_id', '1')`
@@ -121,12 +128,12 @@ Migration {
 
 `tauri-plugin-sql` applies pending migrations in order on startup and records them in the `_sqlx_migrations` table (which the codegen config excludes).
 
-`001_initial.sql` is currently a *merged* schema: its header says it combines the earlier initial, profiles, and ratings/playlists migrations, and every statement uses `IF NOT EXISTS`. That is convenient for fresh installs.
+`002_film_progress.sql` is the first migration added after that schema was merged. `001_initial.sql` is currently a *merged* schema: its header says it combines the earlier initial, profiles, and ratings/playlists migrations, and every statement uses `IF NOT EXISTS`. That is convenient for fresh installs.
 
 ### Adding a migration
 
-1. Create `src-tauri/src/migrations/002_<what>.sql`. Prefer additive changes (`ALTER TABLE ... ADD COLUMN`, new tables, new indexes).
-2. Add a `Migration { version: 2, ... }` entry to `get_migrations()` with the next version number.
+1. Create `src-tauri/src/migrations/<next number>_<what>.sql`. Prefer additive changes (`ALTER TABLE ... ADD COLUMN`, new tables, new indexes).
+2. Add a `Migration { version: <next number>, ... }` entry to `get_migrations()`.
 3. Rebuild. Migrations run when the app starts, so test against a **copy** of a real database first (copy `mngr.db` into the app data folder of a dev build).
 4. Regenerate the TypeScript types (below) and update repositories and `datatypes.ts` as needed.
 

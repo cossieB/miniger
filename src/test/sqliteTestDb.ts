@@ -1,6 +1,6 @@
 /// <reference types="node" />
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
@@ -47,7 +47,9 @@ class NodeSqliteDriver implements Driver {
 export function createTestDb() {
     const sqlite = new DatabaseSync(":memory:")
     sqlite.exec("PRAGMA foreign_keys=ON")
-    sqlite.exec(readFileSync(path.join(migrationsDir, "001_initial.sql"), "utf8"))
+    // every migration, in the order the app runs them
+    for (const file of readdirSync(migrationsDir).filter(name => name.endsWith(".sql")).sort())
+        sqlite.exec(readFileSync(path.join(migrationsDir, file), "utf8"))
     const db = new Kysely<DB>({
         dialect: {
             createAdapter: () => new SqliteAdapter(),

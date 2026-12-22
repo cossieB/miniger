@@ -26,7 +26,7 @@ describe("opening a film by double-click", () => {
     it("plays it in the miniplayer without leaving the page", async () => {
         const navigate = vi.fn()
         await openFilm(film, "miniplayer", navigate)
-        expect(state.miniplayer.video).toEqual({ path: "/films/alien.mkv", title: "Alien" })
+        expect(state.miniplayer.video).toEqual({ path: "/films/alien.mkv", title: "Alien", filmId: 7 })
         expect(navigate).not.toHaveBeenCalled()
         expect(state.sidePanel.list).toEqual([])
     })

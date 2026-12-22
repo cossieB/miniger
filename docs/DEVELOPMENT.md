@@ -48,7 +48,7 @@ const { findFilms } = await import("./filmsRepository")   // import AFTER the mo
 Requirements:
 
 - `node:sqlite` needs a recent Node. It was added in 22.5 and recent releases no longer need a flag, so use a current Node 22 or newer for the test suite even though the app itself builds with 20.
-- `createTestDb()` loads `src-tauri/src/migrations/001_initial.sql`, the same file the app runs. If you add a migration that changes the schema, have the helper also execute the new file(s) in order so tests see the real schema.
+- `createTestDb()` runs every `.sql` file in `src-tauri/src/migrations/` in order, the same files the app runs, so tests see the real schema. A test that uses it has to be listed in the `exclude` of `tsconfig.json` and the `include` of `tsconfig.test.json`, because the helper pulls in Node's typings.
 
 ### Rust
 
