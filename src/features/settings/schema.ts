@@ -7,7 +7,12 @@ export const MAX_DUPLICATE_THRESHOLD = 12
  * Anything missing or unusable in the database falls back to its default, so a setting can be
  * added later (or a stored value be damaged) without breaking startup.
  */
+export const THEMES = ["volt", "amber", "rose", "cobalt", "violet", "graphite", "daylight"] as const
+
 export const SettingsSchema = z.object({
+    /** the colours every window uses; each has a block in `styles/index.css` */
+    theme: z.enum(THEMES).default("volt").catch("volt"),
+
     /** the player to open titles with instead of the system's default; empty uses the default */
     externalPlayer: z.string().max(1000).default("").catch(""),
 

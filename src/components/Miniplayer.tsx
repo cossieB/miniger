@@ -11,7 +11,7 @@ export function Miniplayer() {
     let started = false
     return (
         <div
-            class={styles.miniplayer}
+            class={`${styles.miniplayer} dark-stage`}
             style={{ height: (state.miniplayer.height) + "px" }}
         >
             <button class="absolute z-50" onclick={() => state.miniplayer.setVideo(null)}>X</button>

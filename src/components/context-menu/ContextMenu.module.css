@@ -2,7 +2,7 @@
     .menu {
         position: fixed;
         background-color: var(--char-600);
-        color: #ffffff;
+        color: var(--paper-50);
         border-radius: 0.375rem;
         border: 2px solid var(--char-700);
         z-index: 999;

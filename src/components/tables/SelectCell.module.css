@@ -6,7 +6,7 @@
     composes: triggerButton from "./Cells.module.css";
     &:hover {
         .triggerText {
-            color: #ffffff;
+            color: var(--paper-50);
         }
 
         .iconChevronHover {

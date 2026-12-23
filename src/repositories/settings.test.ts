@@ -37,7 +37,15 @@ describe("settings", () => {
             backupKeep: 10,
             backupEveryHours: 24,
             duplicateThreshold: 2,
+            theme: "volt",
         })
+    })
+
+    it("remembers the theme, and ignores one that no longer exists", async () => {
+        await setSetting("theme", "daylight")
+        expect((await getSettings()).theme).toBe("daylight")
+        sqlite.exec(`UPDATE app_setting SET value = '"neon"' WHERE key = 'setting.theme';`)
+        expect((await getSettings()).theme).toBe("volt")
     })
 
     it("remembers what was saved, and changes one setting without touching the others", async () => {

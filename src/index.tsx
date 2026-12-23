@@ -28,7 +28,10 @@ import { getTags } from "./features/tags/api";
 import { Settings } from "./layouts/secondary-windows/Settings";
 import { DownloadFfmpeg } from "./layouts/secondary-windows/DownloadFfmpeg";
 import { TMDB } from "./layouts/secondary-windows/TMDB";
+import { initTheme } from "./features/settings/theme";
 import { decodeFilmFilters } from "./features/movies/utils/searchParamsUtils";
+
+initTheme()
 
 render(() => (
     <Router  >

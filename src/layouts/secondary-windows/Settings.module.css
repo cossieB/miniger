@@ -185,6 +185,59 @@
         }
     }
 
+    /* ---------- theme picker ---------- */
+
+    .themes {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+        gap: 0.75rem;
+        min-width: 0;
+        border: 0;
+    }
+
+    .theme {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        font-size: 0.85rem;
+        cursor: pointer;
+
+        /* the swatch stands in for the radio, which keeps keyboard and screen reader support */
+        input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+
+    /* a tiny window: its background, with a bar of its accent */
+    .swatch {
+        height: 3.25rem;
+        border: 1px solid var(--char-600);
+        border-radius: var(--radius);
+        display: flex;
+        align-items: flex-end;
+        padding: 0.5rem;
+
+        &::after {
+            content: "";
+            width: 60%;
+            height: 0.5rem;
+            border-radius: 999px;
+            background: currentColor;
+        }
+    }
+
+    .theme input:checked + .swatch {
+        outline: 2px solid var(--volt-500);
+        outline-offset: 2px;
+    }
+
+    .theme input:focus-visible + .swatch {
+        box-shadow: 0 0 0 5px var(--volt-tint-strong);
+    }
+
     /* ---------- watched folders ---------- */
 
     .folderHead,

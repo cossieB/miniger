@@ -26,7 +26,7 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         border-radius: 9999px;
-        background-color: color-mix(in oklch, var(--smoke-400) 80%, black 50%);
+        background-color: var(--tag-bg);
         padding: 0.125rem 0.5rem;
         font-size: 0.75rem;
         flex-grow: 0;

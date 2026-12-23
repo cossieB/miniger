@@ -2,7 +2,7 @@ import { db } from "~/kysely/database"
 import { DEFAULT_SETTINGS, SettingsSchema, type Settings } from "~/features/settings/schema"
 
 // the schema has no database import, so the rest of the app can use it without pulling one in
-export { DEFAULT_SETTINGS, MAX_DUPLICATE_THRESHOLD, SettingsSchema, type Settings } from "~/features/settings/schema"
+export { DEFAULT_SETTINGS, MAX_DUPLICATE_THRESHOLD, SettingsSchema, THEMES, type Settings } from "~/features/settings/schema"
 
 /** Every setting lives in `app_setting` as one row: key `setting.<name>`, value as JSON. */
 const PREFIX = "setting."

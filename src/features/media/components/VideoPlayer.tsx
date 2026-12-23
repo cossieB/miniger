@@ -20,7 +20,7 @@ export function VideoPlayer() {
     })
 
     return (
-        <div class={styles.container}>
+        <div class={`${styles.container} dark-stage`}>
             <div
                 class={styles.player}
                 style={{

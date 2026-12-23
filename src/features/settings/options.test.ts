@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS } from "~/repositories/settingsRepository";
+import { DEFAULT_SETTINGS, THEMES } from "~/repositories/settingsRepository";
 import { CELL_HEIGHT, POSTER_HEIGHT, posterWidth } from "~/constants";
 import {
-    CAST_LIMIT_CHOICES, DEPTH_CHOICES, DOUBLE_CLICK_CHOICES, HEIGHT_CHOICES, MOVIE_COLUMNS, POSTER_SIZE_CHOICES, QUALITY_CRF, columnVisibility, parseIgnorePatterns, scanOptions, transcodeChoices, transcodeOptions
+    CAST_LIMIT_CHOICES, DEPTH_CHOICES, DOUBLE_CLICK_CHOICES, HEIGHT_CHOICES, MOVIE_COLUMNS, POSTER_SIZE_CHOICES, QUALITY_CRF, THEME_CHOICES, columnVisibility, parseIgnorePatterns, scanOptions, transcodeChoices, transcodeOptions
 } from "./options";
 
 describe("scan options", () => {
@@ -85,6 +85,13 @@ describe("movie table columns", () => {
     it("lists each column once", () => {
         const ids = MOVIE_COLUMNS.map(c => c.id)
         expect(new Set(ids).size).toBe(ids.length)
+    })
+})
+
+describe("themes", () => {
+    it("offers every theme once, starting with the default", () => {
+        expect(THEME_CHOICES.map(c => c.value)).toEqual([...THEMES])
+        expect(THEME_CHOICES[0].value).toBe(DEFAULT_SETTINGS.theme)
     })
 })
 

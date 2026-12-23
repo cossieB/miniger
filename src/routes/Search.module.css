@@ -145,7 +145,7 @@
 
         &:disabled {
             background-color: var(--volt-400);
-            color: black;
+            color: var(--char-950);
             cursor: not-allowed;
         }
     }

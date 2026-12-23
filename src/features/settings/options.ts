@@ -3,6 +3,17 @@ import type { Settings } from "~/repositories/settingsRepository"
 /** One entry of a dropdown. */
 export type Choice<T> = { value: T, label: string }
 
+/** `swatch` is the background and accent shown in the picker, matching `styles/index.css`. */
+export const THEME_CHOICES: (Choice<Settings["theme"]> & { swatch: [string, string] })[] = [
+    { value: "volt", label: "Volt", swatch: ["oklch(15% 0.014 145)", "oklch(80% 0.24 145)"] },
+    { value: "amber", label: "Amber", swatch: ["oklch(15% 0.014 75)", "oklch(80% 0.17 75)"] },
+    { value: "rose", label: "Rose", swatch: ["oklch(15% 0.014 350)", "oklch(74% 0.19 350)"] },
+    { value: "cobalt", label: "Cobalt", swatch: ["oklch(15% 0.014 255)", "oklch(74% 0.15 255)"] },
+    { value: "violet", label: "Violet", swatch: ["oklch(15% 0.014 305)", "oklch(74% 0.17 305)"] },
+    { value: "graphite", label: "Graphite", swatch: ["oklch(15% 0.004 250)", "oklch(85% 0.02 250)"] },
+    { value: "daylight", label: "Daylight", swatch: ["oklch(96.5% 0.006 145)", "oklch(50% 0.15 145)"] },
+]
+
 /** Lines of the "skip these" setting as patterns: blank lines and `#` comments are dropped. */
 export function parseIgnorePatterns(text: string) {
     return text

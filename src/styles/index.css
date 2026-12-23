@@ -18,24 +18,32 @@
     }
 
     :root {
-        color-scheme: dark;
-
+        /* the inputs a theme changes; everything below is worked out from them */
         --volt-h: 145;
         --volt-c: 0.24;
+        --volt-l: 80%;
+        /* how strongly the greys take on the hue */
+        --tint: 1;
+    }
 
-        --char-950: oklch(11% 0.012 var(--volt-h));
-        --char-900: oklch(15% 0.014 var(--volt-h));
-        --char-800: oklch(19% 0.016 var(--volt-h));
-        --char-700: oklch(25% 0.018 var(--volt-h));
-        --char-600: oklch(32% 0.02 var(--volt-h));
+    /* also declared on .dark-stage, so video stays dark under a light theme */
+    :root,
+    .dark-stage {
+        color-scheme: dark;
 
-        --smoke-400: oklch(58% 0.02 var(--volt-h));
-        --smoke-300: oklch(70% 0.018 var(--volt-h));
-        --paper-100: oklch(88% 0.012 var(--volt-h));
-        --paper-50: oklch(96% 0.008 var(--volt-h));
+        --char-950: oklch(11% calc(0.012 * var(--tint)) var(--volt-h));
+        --char-900: oklch(15% calc(0.014 * var(--tint)) var(--volt-h));
+        --char-800: oklch(19% calc(0.016 * var(--tint)) var(--volt-h));
+        --char-700: oklch(25% calc(0.018 * var(--tint)) var(--volt-h));
+        --char-600: oklch(32% calc(0.02 * var(--tint)) var(--volt-h));
+
+        --smoke-400: oklch(58% calc(0.02 * var(--tint)) var(--volt-h));
+        --smoke-300: oklch(70% calc(0.018 * var(--tint)) var(--volt-h));
+        --paper-100: oklch(88% calc(0.012 * var(--tint)) var(--volt-h));
+        --paper-50: oklch(96% calc(0.008 * var(--tint)) var(--volt-h));
 
         --volt-500: #61dc6b;
-        --volt-500: oklch(80% var(--volt-c) var(--volt-h));
+        --volt-500: oklch(var(--volt-l) var(--volt-c) var(--volt-h));
         --volt-300: oklch(from var(--volt-500) calc(l + 0.16) calc(c * 0.9) h);
         --volt-400: oklch(from var(--volt-500) calc(l + 0.07) c h);
         --volt-600: oklch(from var(--volt-500) calc(l - 0.08) calc(c * 1.05) h);
@@ -62,6 +70,51 @@
         --danger-tint: color-mix(in oklch, var(--danger-500) 14%, var(--char-900));
         --danger-tint-strong: color-mix(in oklch, var(--danger-500) 26%, var(--char-900));
         --danger-border: color-mix(in oklch, var(--danger-500) 45%, var(--char-700));
+
+        --tag-bg: color-mix(in oklch, var(--smoke-400) 80%, black 50%);
+    }
+
+    /* ---------- themes (the default, volt, is the values above) ---------- */
+
+    :root[data-theme="amber"] { --volt-h: 75; --volt-c: 0.17; }
+    :root[data-theme="rose"] { --volt-h: 350; --volt-c: 0.19; --volt-l: 74%; }
+    :root[data-theme="cobalt"] { --volt-h: 255; --volt-c: 0.15; --volt-l: 74%; }
+    :root[data-theme="violet"] { --volt-h: 305; --volt-c: 0.17; --volt-l: 74%; }
+    :root[data-theme="graphite"] { --volt-h: 250; --volt-c: 0.02; --volt-l: 85%; --tint: 0.25; }
+
+    :root[data-theme="daylight"] {
+        color-scheme: light;
+        --volt-c: 0.15;
+        --volt-l: 50%;
+
+        --char-950: oklch(98.5% 0.004 var(--volt-h));
+        --char-900: oklch(96.5% 0.006 var(--volt-h));
+        --char-800: oklch(93.5% 0.008 var(--volt-h));
+        --char-700: oklch(89% 0.011 var(--volt-h));
+        --char-600: oklch(83% 0.015 var(--volt-h));
+
+        --smoke-400: oklch(53% 0.02 var(--volt-h));
+        --smoke-300: oklch(44% 0.02 var(--volt-h));
+        --paper-100: oklch(30% 0.018 var(--volt-h));
+        --paper-50: oklch(21% 0.016 var(--volt-h));
+
+        /* "300" and "400" are accent text, so on a light surface they go darker */
+        --volt-300: oklch(from var(--volt-500) calc(l - 0.1) c h);
+        --volt-400: oklch(from var(--volt-500) calc(l - 0.05) c h);
+        --danger-500: oklch(54% 0.21 25);
+        --danger-300: oklch(from var(--danger-500) calc(l - 0.1) c h);
+        --danger-400: oklch(from var(--danger-500) calc(l - 0.05) c h);
+
+        --tag-bg: var(--char-600);
+    }
+
+    :root[data-theme="daylight"] .dark-stage {
+        --volt-c: 0.24;
+        --volt-l: 80%;
+    }
+
+    .dark-stage {
+        color: var(--paper-50);
     }
 
     * {

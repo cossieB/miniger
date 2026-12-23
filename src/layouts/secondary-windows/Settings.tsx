@@ -12,9 +12,10 @@ import { readWatchedFolders } from "~/features/movies/utils/readDirectories"
 import { loadProfiles } from "~/features/profiles/api"
 import {
     AUDIO_CHOICES, BACKUP_INTERVAL_CHOICES, BACKUP_KEEP_CHOICES, DEPTH_CHOICES, HEIGHT_CHOICES,
-    CAST_LIMIT_CHOICES, DOUBLE_CLICK_CHOICES, MOVIE_COLUMNS, POSTER_SIZE_CHOICES, QUALITY_CHOICES, SPEED_CHOICES, TOAST_CHOICES
+    CAST_LIMIT_CHOICES, DOUBLE_CLICK_CHOICES, MOVIE_COLUMNS, POSTER_SIZE_CHOICES, QUALITY_CHOICES, SPEED_CHOICES, THEME_CHOICES, TOAST_CHOICES
 } from "~/features/settings/options"
 import { DEFAULT_SETTINGS, getSettings, setSetting, type Settings } from "~/repositories/settingsRepository"
+import { broadcastTheme } from "~/features/settings/theme"
 import { state } from "~/state"
 import type { StatusEvent } from "~/events/types"
 import { errorMessage } from "~/utils/errorMessage"
@@ -68,6 +69,11 @@ export function Settings() {
             // lets the main window pick the change up without a restart; nothing to do if it isn't there
             getCurrentWindow().emitTo("main", "settings-changed").catch(() => { })
         }))
+    }
+
+    function changeTheme(theme: Settings["theme"]) {
+        broadcastTheme(theme)
+        return change("theme", theme)
     }
 
     const saveFolders = () => save(writeFolders(folders))
@@ -195,6 +201,31 @@ export function Settings() {
                 </Section>
 
                 <Show when={ready()}>
+                    <Section title="Appearance" description="The colours used in every window.">
+                        <fieldset class={styles.themes}>
+                            <legend class="visually-hidden">Theme</legend>
+                            <For each={THEME_CHOICES}>
+                                {theme =>
+                                    <label class={styles.theme}>
+                                        <input
+                                            type="radio"
+                                            name="theme"
+                                            value={theme.value}
+                                            checked={prefs.theme === theme.value}
+                                            onchange={() => changeTheme(theme.value)}
+                                        />
+                                        <span
+                                            class={styles.swatch}
+                                            style={{ "background-color": theme.swatch[0], color: theme.swatch[1] }}
+                                            aria-hidden="true"
+                                        />
+                                        {theme.label}
+                                    </label>
+                                }
+                            </For>
+                        </fieldset>
+                    </Section>
+
                     <Section
                         title="Scanning"
                         description="How folders are searched, whether you scan them yourself, on startup, or by dropping one in."
