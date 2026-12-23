@@ -34,7 +34,7 @@ describe("readDirectories", () => {
         invoke.mockResolvedValue([])
         await readDirectories(["/one", "/two"])
         for (const path of ["/one", "/two"])
-            expect(invoke).toHaveBeenCalledWith("load_directory", { path, maxDepth: 6, ignore: ["*sample*", "extras"] })
+            expect(invoke).toHaveBeenCalledWith("load_directory", { path, maxDepth: 6, ignore: ["*sample*", "extras"] }, undefined)
     })
 
     it("reports success when every folder is readable", async () => {

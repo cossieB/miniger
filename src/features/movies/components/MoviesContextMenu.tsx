@@ -1,7 +1,7 @@
 import { batch, For, Show, Suspense } from "solid-js";
 import { state, type PlaylistFile } from "~/state";
 import { preferences } from "~/state/preferences";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { errorMessage } from "~/utils/errorMessage";
 import { createAsync, useAction, useBeforeLeave, useNavigate } from "@solidjs/router";
 import { addFilesToDatabase, editFilm, moveFilmsToProfile, rateFilms } from "../api";
@@ -205,9 +205,7 @@ export default function MoviesContextMenu(props: P) {
                     icon={<FilesIcon />}
                     onClick={async () => {
                         try {
-                            await invoke("open_explorer", {
-                                path: props.contextMenu.data.path,
-                            })
+                            await commands.openExplorer(props.contextMenu.data.path)
                             props.contextMenu.close()
                         } catch (error) {
                             console.error(error)
@@ -232,9 +230,9 @@ export default function MoviesContextMenu(props: P) {
                 <ContextMenu.Item
                     icon={<SearchCodeIcon />}
                     onClick={async () => {
-                        const apiKey = await invoke<string | null>('get_password');
+                        const apiKey = await commands.getPassword();
                         if (!apiKey) {
-                            return await invoke("show_api_key_window")
+                            return await commands.showApiKeyWindow()
                         }
                         props.contextMenu.close();
                         state.dialog.openDialog({
@@ -298,7 +296,7 @@ export default function MoviesContextMenu(props: P) {
                             const newPath = await join(dir, segment);
                             if (oldPath == newPath) return;
                             // the backend refuses to overwrite and only moves video files under the same name
-                            await invoke("move_file", { src: oldPath, dest: newPath })
+                            await commands.moveFile(oldPath, newPath)
                             if (props.contextMenu.data.filmId) {
                                 const updated = await updateAction({
                                     filmId: props.contextMenu.data.filmId,
@@ -306,7 +304,7 @@ export default function MoviesContextMenu(props: P) {
                                 })
                                 if (!updated) {
                                     // editFilm swallows its own errors; keep disk and database in agreement
-                                    await invoke("move_file", { src: newPath, dest: oldPath })
+                                    await commands.moveFile(newPath, oldPath)
                                     state.status.error("Could not update the database, so the file was not moved.")
                                     return
                                 }

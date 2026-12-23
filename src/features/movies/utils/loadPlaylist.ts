@@ -1,5 +1,5 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { state } from "~/state";
 import extensions from "~/videoExtensions.json"
 import { sep } from "@tauri-apps/api/path";
@@ -16,9 +16,7 @@ export async function loadPlaylist() {
 
     if (!selection) return;
     try {
-        const fileList: { title: string; path: string; }[] = await invoke("read_playlist", {
-            playlist: selection
-        });
+        const fileList = await commands.readPlaylist(selection);
         state.sidePanel.setFiles(fileList.map(f => ({
             ...f, 
             rowId: createUniqueId(),

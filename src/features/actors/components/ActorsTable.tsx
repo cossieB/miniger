@@ -16,7 +16,7 @@ import { confirm } from "@tauri-apps/plugin-dialog";
 import { DramaIcon, FilmIcon, PencilIcon, SearchCodeIcon, TrashIcon } from "lucide-solid";
 import { state } from "~/state";
 import { useContextMenu } from "~/hooks/useContextMenu";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 
 export function ActorsTable() {
     let ref!: HTMLDivElement
@@ -123,9 +123,9 @@ export function ActorsTable() {
                     <ContextMenu.Item
                         icon={<SearchCodeIcon />}
                         onClick={async () => {
-                            const apiKey = await invoke<string | null>('get_password');
+                            const apiKey = await commands.getPassword();
                             if (!apiKey) {
-                                return await invoke("show_api_key_window")
+                                return await commands.showApiKeyWindow()
                             }
                             contextMenu.close();
                             state.dialog.openDialog({

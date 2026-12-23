@@ -5,7 +5,7 @@ import { saveFilmMatch, toFilmMatch } from "../../tmdb/saveMatch";
 import { preferences } from "~/state/preferences";
 import { state } from "~/state";
 import type { TMDBFilmDialog } from "~/state/dialog";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { createEffect, createSignal, For, on, Suspense, type Accessor, type Setter } from "solid-js";
 import styles from "./MovieTMDB.module.css"
 import { MyLoader } from "~/components/MyLoader";
@@ -22,7 +22,8 @@ import { ImgSubfolder } from "~/types";
 
 const searchFilm = query(async (title: string, isTv = false) => {
     if (!title) return { results: [] }
-    const apiKey = await invoke<string>("get_password")
+    const apiKey = await commands.getPassword()
+    if (!apiKey) return { results: [] }
     const tmdbCient = new TMDBClient(apiKey);
     if (isTv) return tmdbCient.search(title, "tv")
     return tmdbCient.search(title, "movie")
@@ -77,8 +78,9 @@ function SearchResult(props: Props) {
     const dialog = () => state.dialog.active as TMDBFilmDialog
 
     async function tag() {
+        const apiKey = await commands.getPassword()
+        if (!apiKey) return state.status.error("Add your TMDB API key first")
         props.setIsSaving(true)
-        const apiKey = await invoke<string>("get_password")
         const tmdbCient = new TMDBClient(apiKey);
         // chosen in the settings
         const { autotagOverwrite: overwrite, autotagCastLimit } = preferences

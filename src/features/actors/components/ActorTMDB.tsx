@@ -1,5 +1,5 @@
 import { createAsync, query, revalidate } from "@solidjs/router";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { createEffect, createSignal, For, on, Suspense, type Accessor, type Setter } from "solid-js";
 import { TMDBClient } from "~/features/tmdb/api";
 import { saveActorMatch } from "~/features/tmdb/saveMatch";
@@ -22,7 +22,8 @@ import { confirm } from "@tauri-apps/plugin-dialog";
 
 const searchActor = query(async (name: string) => {
     if (!name) return { results: [] }
-    const apiKey = await invoke<string>("get_password")
+    const apiKey = await commands.getPassword()
+    if (!apiKey) return { results: [] }
     const tmdbCient = new TMDBClient(apiKey);
     return tmdbCient.search(name, "person")
 }, "tmdbActorSearch")
@@ -71,8 +72,9 @@ function SearchResult(props: Props) {
     const dialog = () => state.dialog.active as TMDBActorDialog
 
     async function tag() {
+        const apiKey = await commands.getPassword()
+        if (!apiKey) return state.status.error("Add your TMDB API key first")
         props.setIsSaving(true)
-        const apiKey = await invoke<string>("get_password")
         const tmdbCient = new TMDBClient(apiKey);
         let tmdbId!: number
         try {

@@ -5,7 +5,7 @@ pub mod config;
 pub mod format;
 pub mod reader_writer;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 pub struct FileInfo {
     title: String,
     path: String,

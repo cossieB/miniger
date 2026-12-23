@@ -1,5 +1,5 @@
 import { action, json, query, revalidate } from "@solidjs/router"
-import { invoke } from "@tauri-apps/api/core"
+import { commands } from "~/bindings"
 import { getId } from "~/utils/getIdFromParam"
 import * as filmRepo from "~/repositories/filmsRepository"
 import { state } from "~/state"
@@ -27,7 +27,7 @@ export const getInaccessible = profileQuery(async (profileId: number) => {
     const films = await filmRepo.findFilms({ profileId })
     // the backend only needs these three fields; the rows also carry tags, actors and metadata JSON
     const playlist = films.map(({ filmId, title, path }) => ({ filmId, title, path }))
-    return await invoke('get_inaccessible', { playlist }) as { title: string, path: string, filmId: number }[]
+    return await commands.getInaccessible(playlist)
 }, 'inaccessible')
 
 /** What the backend found when it compared what the films' thumbnails look like. */
@@ -52,7 +52,7 @@ export async function findDuplicateMovies(threshold: number) {
     const films = await getFilms()
     // the backend only needs the id (to find the thumbnail) and the path (for the file size)
     const candidates = films.map(({ filmId, path }) => ({ filmId, path }))
-    return await invoke<DuplicateScan>('find_duplicate_movies', { films: candidates, threshold })
+    return await commands.findDuplicateMovies(candidates, threshold)
 }
 
 export const getMoviesByCostars = profileQuery(async (profileId: number, actorA: string, actorB: string) => {

@@ -1,6 +1,7 @@
 import { ReactiveSet } from "@solid-primitives/set"
 import { action, createAsync, json, useAction } from "@solidjs/router"
-import { convertFileSrc, invoke } from "@tauri-apps/api/core"
+import { convertFileSrc } from "@tauri-apps/api/core"
+import { commands } from "~/bindings"
 import { appDataDir, join, sep } from "@tauri-apps/api/path"
 import { confirm, message } from "@tauri-apps/plugin-dialog"
 import { FilmIcon, LoaderCircle } from "lucide-solid"
@@ -21,7 +22,7 @@ type NewType = {
 }
 
 const genThumb = action(async (videos: NewType[]) => {
-    await invoke("generate_thumbnails", { videos })
+    await commands.generateThumbnails(videos)
     return json(undefined, { revalidate: [] })
 })
 

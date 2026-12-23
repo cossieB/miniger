@@ -2,7 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import styles from "./Windows.module.css"
 import { onMount, Show } from "solid-js";
 import { createStore } from "solid-js/store";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import type { StatusEvent } from "~/events/types";
 
 export function DownloadFfmpeg() {
@@ -29,9 +29,9 @@ export function DownloadFfmpeg() {
         await window.listen<StatusEvent>("status", e => {
             setState('message', e.payload.message)
         })
-        invoke<typeof state>("ffmpeg_details").then(res => setState(res)).catch(console.error)
+        commands.ffmpegDetails().then(res => setState(res)).catch(console.error)
         try {
-            await invoke("download_ffmpeg_if_missing")
+            await commands.downloadFfmpegIfMissing()
         } catch (error: any) {
             setState('message', error.message)
         }

@@ -118,7 +118,7 @@ fn update_frontend(app: &tauri::AppHandle, percentage: f64) {
         format!("Getting metadata: {percentage:.0}%"),
     );
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 #[allow(non_snake_case)]
 pub struct Response {
     filmId: i32,

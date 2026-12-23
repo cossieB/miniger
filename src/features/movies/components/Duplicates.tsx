@@ -1,6 +1,7 @@
 import { ReactiveSet } from "@solid-primitives/set";
 import { createAsync, useNavigate } from "@solidjs/router";
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { appDataDir, join, sep } from "@tauri-apps/api/path";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { CopyIcon, FilmIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-solid";
@@ -108,7 +109,7 @@ function DuplicatesPage(props: { initialThreshold: number }) {
         setGenerating(true)
         state.status.progress(`Generating ${plural(videos.length, "thumbnail")}...`)
         try {
-            await invoke("generate_thumbnails", { videos })
+            await commands.generateThumbnails(videos)
             setThumbVersion(Date.now())
         } catch (error) {
             // e.g. ffmpeg is not installed

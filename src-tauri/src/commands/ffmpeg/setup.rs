@@ -67,7 +67,7 @@ struct Status {
     is_downloading: bool
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 pub struct FfmpegVersion {
     pub ffprobe: String,
     pub ffmpeg: String,

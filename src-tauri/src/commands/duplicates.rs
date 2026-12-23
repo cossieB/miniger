@@ -126,33 +126,37 @@ impl ThumbHashCache {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DuplicateCandidate {
     film_id: u32,
     path: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DuplicateMember {
     film_id: u32,
     /// Size of the movie file; `None` if it can't be reached (deleted, drive unplugged).
+    #[specta(type = Option<specta_typescript::Number>)]
     file_bytes: Option<u64>,
 }
 
-#[derive(Serialize, Default)]
+#[derive(Serialize, Default, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DuplicateScan {
     /// Sets of films whose thumbnails look alike, biggest set first.
     groups: Vec<Vec<DuplicateMember>>,
     /// How many thumbnails were compared with each other.
+    #[specta(type = specta_typescript::Number)]
     compared: usize,
     /// Films with no thumbnail yet. They can't be compared until one is generated.
     missing: Vec<u32>,
     /// Films whose thumbnail file exists but could not be decoded.
+    #[specta(type = specta_typescript::Number)]
     unreadable: usize,
     /// Films whose thumbnail is a flat frame, so it says nothing about the movie.
+    #[specta(type = specta_typescript::Number)]
     blank: usize,
 }
 

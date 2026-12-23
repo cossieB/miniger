@@ -2,7 +2,7 @@ use std::{fmt, io};
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 pub struct AppError {
     message: String,
 }

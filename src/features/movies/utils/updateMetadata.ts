@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core"
+import { commands } from "~/bindings"
 import { sql } from "kysely"
 import { db } from "~/kysely/database"
 import { state } from "~/state"
@@ -32,9 +32,9 @@ export async function updateMetadata(videos: {
     path: string;
 }[]): Promise<boolean> {
 
-    let result: FfprobeMetadata[]
+    let result: Awaited<ReturnType<typeof commands.getMetadata>>
     try {
-        result = await invoke("get_metadata", { videos })
+        result = await commands.getMetadata(videos)
     } catch (error) {
         // e.g. "ffprobe is not installed" (Rust rejects with an { message } object)
         console.error(error)

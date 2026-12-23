@@ -1,5 +1,5 @@
 import { useAction } from "@solidjs/router"
-import { invoke } from "@tauri-apps/api/core"
+import { commands } from "~/bindings"
 import { confirm } from "@tauri-apps/plugin-dialog"
 import { state } from "~/state"
 import { errorMessage } from "~/utils/errorMessage"
@@ -36,7 +36,7 @@ export function useRemoveFilms() {
         try {
             const accepted = await confirm(`Move ${items(films.length)} to the Recycle Bin?`, { title: "Recycle", kind: "warning" })
             if (!accepted) return false
-            const paths: string[] = await invoke("recycle", { paths: films.map(film => film.path) })
+            const paths = await commands.recycle(films.map(film => film.path))
             if (paths.length != films.length)
                 state.status.warn("Some items could not be moved to Recycle Bin")
             // only the files that really are in the bin leave the library

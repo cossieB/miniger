@@ -1,5 +1,5 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { state, type PlaylistFile } from "~/state";
 import { getSettings } from "~/repositories/settingsRepository";
 import { scanOptions } from "~/features/settings/options";
@@ -20,7 +20,7 @@ export async function readDirectories(dirs?: string[]) {
     const unreachable: string[] = []
     for (const directory of directories) {
         try {
-            const fileList: { title: string, path: string }[] = await invoke('load_directory', { path: directory, ...options });
+            const fileList = await commands.loadDirectory(directory, options.maxDepth, options.ignore);
             for (const file of fileList) {
                 files.push(file)
             }

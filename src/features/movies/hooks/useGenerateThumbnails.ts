@@ -1,5 +1,5 @@
 import { ReactiveSet } from "@solid-primitives/set";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { createSignal } from "solid-js";
 
 export function useGetThumbnails() {
@@ -18,9 +18,7 @@ export function useGetThumbnails() {
         
         const vids = videos().filter(vid => !hasProcessed.has(vid.filmId));
         if (vids.length == 0) return;
-        await invoke("generate_thumbnails", {
-            videos: vids
-        })
+        await commands.generateThumbnails(vids)
         vids.forEach(vid => hasProcessed.add(vid.filmId))
         const set = new Set(vids.map(vid => vid.filmId))
         const difference = videos().filter(vid => !set.has(vid.filmId));

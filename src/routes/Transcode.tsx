@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core"
+import { commands } from "~/bindings"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { CircleAlertIcon, CircleCheckIcon, CircleDashedIcon, FileVideoIcon, LoaderCircleIcon, XIcon } from "lucide-solid"
 import { For, Show, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js"
@@ -110,7 +110,7 @@ export default function Transcode() {
                 }
                 setJobs(j => j.id === id, { status: "converting", error: undefined })
                 try {
-                    await invoke("transcode", { src: job.src, dest: job.dest, options: transcodeOptions(job.options) })
+                    await commands.transcode(job.src, job.dest, transcodeOptions(job.options))
                     setJobs(j => j.id === id, "status", "done")
                 } catch (error) {
                     setJobs(j => j.id === id, { status: "failed", error: errorMessage(error) })

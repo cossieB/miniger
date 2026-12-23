@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core"
+import { commands } from "~/bindings"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { open, save } from "@tauri-apps/plugin-dialog"
 import { createSignal, onMount } from "solid-js"
@@ -84,10 +84,7 @@ export function Convert() {
                     onclick={async () => {
                         setIsBusy(true)
                         try {
-                            await invoke("convert_playlist", {
-                                source: source(),
-                                destination: destination(),
-                            })
+                            await commands.convertPlaylist(source(), destination())
                             setMessage("Conversion complete");
                             setSource("")
                             setDestination("")

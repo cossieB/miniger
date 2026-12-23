@@ -1,5 +1,5 @@
 import { save } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { state } from "~/state";
 import { SaveIcon } from "lucide-solid";
 
@@ -27,7 +27,7 @@ export function SavePlaylistBtn() {
                         }]
                     });
                     if (path)
-                        await invoke('save_playlist', { path, files: state.sidePanel.list });
+                        await commands.savePlaylist(path, state.sidePanel.list);
                 } catch (error) {
                     console.error(error);
                     state.status.error("Error saving playlist")

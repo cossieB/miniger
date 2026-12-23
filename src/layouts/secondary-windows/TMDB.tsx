@@ -1,14 +1,14 @@
 import { CircleQuestionMarkIcon, EyeIcon, EyeOffIcon } from "lucide-solid"
 import styles from "./TMDB.module.css"
 import { createSignal, Show, Suspense } from "solid-js"
-import { invoke } from "@tauri-apps/api/core"
+import { commands } from "~/bindings"
 import { action, createAsync, json, query, useAction } from "@solidjs/router"
 import { HoldClickBtn } from "~/components/HoldClickBtn"
 import { Dynamic } from "solid-js/web"
 
 export const getApiKey = query(async () => {
     try {
-        return await invoke<string | null>('get_password')
+        return await commands.getPassword()
     } catch (error) {
         console.error(error)
         return null
@@ -16,14 +16,12 @@ export const getApiKey = query(async () => {
 }, "getApiKey")
 
 const saveKeyAction = action(async (key: string) => {
-    await invoke("set_password", {
-        password: key
-    })
+    await commands.setPassword(key)
     return json(null, { revalidate: [getApiKey.key] })
 })
 
 const deleteKeyAction = action(async () => {
-    await invoke("delete_password")
+    await commands.deletePassword()
     return json(null, { revalidate: [getApiKey.key] })
 })
 

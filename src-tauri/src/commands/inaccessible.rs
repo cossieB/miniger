@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::exists::ExistsCache;
 use crate::{blocking, AppError};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 #[allow(non_snake_case)]
 pub struct MyFile {
     pub title: String,

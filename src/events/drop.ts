@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { sep } from "@tauri-apps/api/path";
 import { stat } from "@tauri-apps/plugin-fs"
 import { state } from "../state";
@@ -32,9 +32,7 @@ getAllWindows().then(async windows => {
 
 
                 if (["mpcpl", "asx", "m3u", "m3u8", "pls"].includes(extension)) {
-                    const fileList: { title: string; path: string; }[] = await invoke("read_playlist", {
-                        playlist: path
-                    });
+                    const fileList = await commands.readPlaylist(path);
                     state.sidePanel.insertAt(i, fileList)
                 }
                 if (videoExtensions.includes(extension)) {
@@ -43,10 +41,8 @@ getAllWindows().then(async windows => {
                 }
             }
             if (details.isDirectory) {
-                const fileList: { title: string; path: string; }[] = await invoke("load_directory", {
-                    path,
-                    ...scanOptions(await getSettings())
-                })
+                const { maxDepth, ignore } = scanOptions(await getSettings())
+                const fileList = await commands.loadDirectory(path, maxDepth, ignore)
                 state.sidePanel.insertAt(i, fileList)
             }
         }

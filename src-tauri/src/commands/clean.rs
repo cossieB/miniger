@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::exists::ExistsCache;
 use crate::{blocking, AppError};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 #[allow(nonstandard_style)]
 pub struct PlaylistFile {
     title: String,

@@ -15,7 +15,7 @@ const PRESETS: [&str; 9] = [
 
 /// How a video is re-encoded. Anything left out keeps ffmpeg's behaviour from before these
 /// options existed: CRF 23, the `fast` preset, the original size and the audio copied as is.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TranscodeOptions {
     /// x264 constant rate factor, 0 to 51: lower is better quality and a bigger file

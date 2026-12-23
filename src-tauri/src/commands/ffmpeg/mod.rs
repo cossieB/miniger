@@ -9,7 +9,7 @@ pub use thumbnails::*;
 pub use setup::*;
 use tokio::sync::Mutex;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 pub struct FFprobeStream {
     codec_name: Option<String>,
     codec_type: Option<String>,
@@ -17,20 +17,20 @@ pub struct FFprobeStream {
     height: Option<i32>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 pub struct FFprobeFormat {
     duration: Option<String>,
     size: Option<String>,
     bit_rate: Option<String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 pub struct FfprobeMetadata {
     streams: Vec<FFprobeStream>,
     format: FFprobeFormat,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, specta::Type)]
 #[allow(non_snake_case)]
 pub struct F {
     path: String,

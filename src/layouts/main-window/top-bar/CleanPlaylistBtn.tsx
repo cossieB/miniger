@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { commands } from "~/bindings";
 import { BrushCleaningIcon } from "lucide-solid";
 import { state } from "~/state";
 import { errorMessage } from "~/utils/errorMessage";
@@ -10,8 +10,8 @@ export function CleanPlaylistBtn() {
             onclick={async () => {
                 if (state.sidePanel.list.length === 0) return
                 try {
-                    const filtered: any = await invoke('cleanup_playlist', { playlist: state.sidePanel.list });
-                    state.sidePanel.setFiles(filtered);
+                    const filtered = await commands.cleanupPlaylist(state.sidePanel.list);
+                    state.sidePanel.setFiles(filtered.map(file => ({ ...file, cantPlay: file.cantPlay ?? false })));
                 } catch (error) {
                     state.status.error(errorMessage(error))
                 }

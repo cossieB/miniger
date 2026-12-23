@@ -28,3 +28,6 @@ ffmpeg-sidecar = {version = "2.5.2", features = ["download_ffmpeg"] }
 keyring = "4.1.6"
 image = { version = "0.25", default-features = false, features = ["webp"] }
 rayon = "1"
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "=0.0.16"

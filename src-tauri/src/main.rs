@@ -1,11 +1,19 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use miniger::{commands::{self, ProcessingLock, ThumbHashCache}, events::handle_menu_event, setup};
+use miniger::{commands::{ProcessingLock, ThumbHashCache}, events::handle_menu_event, setup};
 use tauri::Manager;
 use tokio::sync::Mutex;
 
 fn main() {
+    let specta = miniger::specta_builder();
+
+    // regenerate the frontend bindings on every debug run
+    #[cfg(debug_assertions)]
+    specta
+        .export(specta_typescript::Typescript::default(), "../src/bindings.ts")
+        .expect("failed to export TypeScript bindings");
+
     let migrations = setup::db::get_migrations();
 
     tauri::Builder::default()
@@ -32,30 +40,7 @@ fn main() {
         )
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
-
-        .invoke_handler(tauri::generate_handler![
-            commands::echo,
-            commands::read_playlist,
-            commands::cleanup_playlist,
-            commands::save_playlist,
-            commands::get_inaccessible,
-            commands::find_duplicate_movies,
-            commands::load_directory,
-            commands::open_explorer,
-            commands::convert_playlist,
-            commands::open_in_default_player,
-            commands::move_file,
-            commands::generate_thumbnails,
-            commands::get_metadata,
-            commands::recycle,
-            commands::transcode,
-            commands::ffmpeg_details,
-            commands::download_ffmpeg_if_missing,
-            commands::set_password,     
-            commands::get_password,     
-            commands::delete_password,     
-            commands::show_api_key_window
-        ])
+        .invoke_handler(specta.invoke_handler())
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
