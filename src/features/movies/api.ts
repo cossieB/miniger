@@ -14,6 +14,12 @@ export const getFilms = profileQuery(async (profileId: number, filters: filmRepo
     return await filmRepo.findFilms({ ...filters, profileId })
 }, 'films')
 
+// revalidating a key also revalidates every key that starts with it, so whatever
+// refreshes `films` refreshes this too: keep the prefix if it is renamed
+export const getFilmSummaries = profileQuery(async (profileId: number) => {
+    return await filmRepo.filmSummaries(profileId)
+}, 'films-summary')
+
 export const getFilm = query(async (filmId: number) => {
     return await filmRepo.findById(filmId)
 }, "film")

@@ -6,15 +6,23 @@ import { Film, FolderInput, FolderOpen, ListVideo } from "lucide-solid";
 import styles from "./pages.module.css"
 import { addFilesToDatabase } from "~/features/movies/api";
 import { state } from "~/state";
+import { ContinueWatching } from "~/features/movies/components/ContinueWatching";
+import { LibraryPicks } from "~/features/movies/components/LibraryPicks";
+import { BOTTOM_BAR_HEIGHT, TOP_BAR_HEIGHT } from "~/constants";
 
 export function Home() {
     const addAction = useAction(addFilesToDatabase)
     return (
-        <div class={styles.home}>
+        <div
+            class={`${styles.home} scrollable`}
+            style={{ height: (state.windowDimensions.height - TOP_BAR_HEIGHT - BOTTOM_BAR_HEIGHT) + "px" }}
+        >
             <h1 >Welcome To Miniger!</h1>
             <p class={styles.profileHint}>
                 Library: <strong>{state.profile.active()?.name}</strong>. Folders you add go here. Switch profile from the top of the sidebar.
             </p>
+            <ContinueWatching />
+            <LibraryPicks />
             <div>
                 <Btn
                     icon={<FolderOpen  size={50} />}

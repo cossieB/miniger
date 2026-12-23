@@ -3,7 +3,7 @@ import { type VirtualItem } from '@tanstack/solid-virtual';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { appDataDir, join, sep } from '@tauri-apps/api/path';
 import { FilmIcon } from 'lucide-solid';
-import { batch, createMemo, For, Show, type Accessor } from 'solid-js';
+import { batch, createMemo, For, onMount, Show, type Accessor } from 'solid-js';
 import { BOTTOM_BAR_HEIGHT, TOP_BAR_HEIGHT } from '~/constants';
 import { useGetThumbnails } from '~/features/movies/hooks/useGenerateThumbnails';
 import { useMovieGridContext } from '~/features/movies/hooks/useMovieGridContext';
@@ -16,6 +16,9 @@ import { useRemoveFilms } from '../hooks/useRemoveFilms';
 import { deleteShortcut } from '../utils/deleteShortcut';
 import { openFilm } from '../utils/openFilm';
 import { preferences } from '~/state/preferences';
+import { loadProgress } from '~/repositories/progressRepository';
+import { progressByFilm } from '~/state/progress';
+import { formatTime } from '~/features/media/utils/resume';
 
 const dir = await join(await appDataDir(), "images", "thumbs")
 
@@ -25,6 +28,8 @@ export function MovieGrid() {
     const { data } = useMovieDataContext()
     const { removeFromDatabase, moveToTrash } = useRemoveFilms()
     const selectedFilms = () => Array.from(selections).map(i => data()[i]).filter(film => film !== undefined)
+    // the bars are an extra: the grid works without them
+    onMount(() => loadProgress().catch(error => console.error("Could not read the playback positions", error)))
     return (
         <div
             ref={elem => {
@@ -119,10 +124,17 @@ function Row(props: P) {
         >
             <For each={rowItems()}>
 
-                {(film, i) => (
+                {(film, i) => {
+                    // nothing is shown while positions aren't being remembered
+                    const stopped = () => preferences.rememberPlaybackPosition ? progressByFilm[film.filmId] : undefined
+                    const stoppedText = () => {
+                        const at = stopped()
+                        return at ? `Stopped at ${formatTime(at.position)} of ${formatTime(at.duration)}` : ""
+                    }
+                    return (
                     <div
                         class={styles.movieCard}
-                        title={film.title}
+                        title={stopped() ? `${film.title}\n${stoppedText()}` : film.title}
                         style={{
                             width: cellWidth() + "px",
                             "view-transition-name": `--movieCard${film.filmId}`
@@ -173,6 +185,21 @@ function Row(props: P) {
                                 }}
                                 loading='lazy'
                             />
+                            <Show when={stopped()}>
+                                {at =>
+                                    <div
+                                        class={`${styles.progress} dark-stage`}
+                                        role="progressbar"
+                                        aria-label="Playback position"
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        aria-valuenow={Math.round(at().position / at().duration * 100)}
+                                        aria-valuetext={stoppedText()}
+                                    >
+                                        <div style={{ width: `${Math.min(100, at().position / at().duration * 100)}%` }} />
+                                    </div>
+                                }
+                            </Show>
                         </div>
                         <Show when={preferences.showTitle || preferences.showRating}>
                             <div class={styles.text}>
@@ -188,7 +215,8 @@ function Row(props: P) {
                             </div>
                         </Show>
                     </div>
-                )}
+                    )
+                }}
             </For>
 
         </div>

@@ -4,7 +4,8 @@ import { createTestDb } from "~/test/sqliteTestDb";
 const test = createTestDb()
 vi.mock("~/kysely/database", () => ({ db: test.db }))
 
-const { clearProgress, getProgress, saveProgress } = await import("./progressRepository")
+const { clearProgress, findInProgress, getProgress, loadProgress, saveProgress } = await import("./progressRepository")
+const { progressByFilm } = await import("~/state/progress")
 const { sqlite } = test
 
 describe("playback progress", () => {
@@ -13,6 +14,40 @@ describe("playback progress", () => {
             DELETE FROM film_progress; DELETE FROM film;
             INSERT INTO film (film_id, path, title) VALUES (1, '/films/one.mkv', 'one'), (2, '/films/two.mkv', 'two'), (3, '/films/three.mkv', 'three');
         `)
+    })
+
+    it("updates the copy as positions are saved and cleared", async () => {
+        await saveProgress(1, 100, 7200)
+        await saveProgress(2, 200, 7200)
+        sqlite.exec(`DELETE FROM film_progress WHERE film_id = 2;`)
+        await loadProgress()
+        expect(progressByFilm[1]).toEqual({ position: 100, duration: 7200 })
+        expect(progressByFilm[2]).toBeUndefined()
+        await saveProgress(1, 300, 7200)
+        expect(progressByFilm[1]?.position).toBe(300)
+        await clearProgress(1)
+        expect(progressByFilm[1]).toBeUndefined()
+    })
+
+    it("keeps the copy the grid shows in step with what is saved", async () => {
+        sqlite.exec(`INSERT INTO film_progress (film_id, position, duration) VALUES (2, 60, 600);`)
+        await loadProgress()
+        expect(progressByFilm[2]).toEqual({ position: 60, duration: 600 })
+        await saveProgress(1, 100, 7200)
+        expect(progressByFilm[1]).toEqual({ position: 100, duration: 7200 })
+        await clearProgress([1, 2])
+        expect(progressByFilm[1]).toBeUndefined()
+        expect(progressByFilm[2]).toBeUndefined()
+    })
+
+    it("lists a profile's unfinished films, the most recently played first", async () => {
+        sqlite.exec(`UPDATE film SET profile_id = 1;`)
+        sqlite.exec(`
+            INSERT INTO film_progress (film_id, position, duration, updated_at) VALUES
+                (1, 10, 600, '2026-01-01 10:00:00'), (2, 20, 600, '2026-01-02 10:00:00');
+        `)
+        expect((await findInProgress(1)).map(film => film.filmId)).toEqual([2, 1])
+        expect(await findInProgress(99)).toEqual([])
     })
 
     it("has nothing for a film that hasn't been played", async () => {

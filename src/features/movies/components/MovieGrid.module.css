@@ -53,6 +53,20 @@
             }
         }
 
+        /* how far into the film it was stopped, along the bottom of the poster */
+        .progress {
+            position: absolute;
+            inset: auto 0 0;
+            z-index: 3;
+            height: 5px;
+            background-color: oklch(0% 0 0 / 0.7);
+
+            >div {
+                height: 100%;
+                background-color: var(--volt-500);
+            }
+        }
+
         /* one fixed-height line for the title and one for the rating */
         .text {
             flex: none;

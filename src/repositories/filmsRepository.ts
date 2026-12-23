@@ -129,6 +129,14 @@ export function findFilms(filters: FilmFilters = {}) {
         .execute()
 }
 
+/** Just what the home page needs of each of a profile's films. */
+export function filmSummaries(profileId: number) {
+    return db.selectFrom("film")
+        .select(["filmId", "title", "path", "releaseDate"])
+        .where("profileId", "=", profileId)
+        .execute()
+}
+
 export async function setRatingByPaths(paths: string[], rating: number | null) {
     for (let i = 0; i < paths.length; i += 500) {
         await db.updateTable("film").set({ rating }).where("path", "in", paths.slice(i, i + 500)).execute()
