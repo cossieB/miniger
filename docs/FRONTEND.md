@@ -157,7 +157,7 @@ Two module-level signals sit outside `state`, in `features/movies/contexts/Movie
 2. `MovieDataProvider` applies sorting (`utils/sort.ts`), then faceted filtering (`utils/faceting.ts`), then the quick title search, and exposes `data()` and `facets()` through context.
 3. `MovieGrid` (TanStack Virtual) or `MoviesTable` (TanStack Table + Virtual) render the rows. Both use `MoviesContextMenu`. The grid's poster size and its title and rating lines, and the table's hidden columns, come from `preferences` (see Settings).
 
-The context menu (`MoviesContextMenu.tsx`, also used by the side panel, where some items are hidden) offers: Play, Add To Playlist (side panel), Add To Database (for files not yet in the library), Play In Miniplayer, Open With Default Player, Rate, More From Genre / Actor / Studio, Show In Explorer, Edit, Autotag (TMDB; opens the API key window if no key is stored), Edit Actor, Move To Profile, Move (to another folder via `move_file`; if the database update then fails the file is moved back), Remove From Database, and Move to Trash (`recycle`; only the files that were actually trashed are removed from the database).
+The context menu (`MoviesContextMenu.tsx`, also used by the side panel, where some items are hidden) offers: Play, Add To Playlist (side panel), Add To Database (for files not yet in the library), Play In Miniplayer, Open With Default Player, Rate, More From Genre / Actor / Studio, Show In Explorer, Edit, Autotag (TMDB; opens the API key window if no key is stored), Edit Actor, Move To Profile, Move (every selected file to another folder via `move_file`, one at a time in `utils/moveFilms.ts`; a file whose database update then fails is moved back, and one failure doesn't stop the rest; side panel entries follow the new paths, and `move_file` copies then deletes when the folder is on another drive), Remove From Database, and Move to Trash (`recycle`; only the files that were actually trashed are removed from the database).
 
 Sorting keys: `title`, `rating`, `releaseDate`, `path`, `studioName`, `dateAdded`, `duration`, `size`, `bit_rate`. The last three come from metadata.
 
@@ -165,7 +165,7 @@ Sorting keys: `title`, `rating`, `releaseDate`, `path`, `studioName`, `dateAdded
 
 | File | Written | Read | Shape |
 |---|---|---|---|
-| `session.json` | `tauri://close-requested` in `events/mainWindow.ts` | `readSession()` on the splash route | Validated with Zod (`utils/session.ts`): `location` (must start with `/movies`, `/actors`, `/studios`, `/tags` or `/play`), `view` (`grid` or `table`), `sort`, `list` (side panel entries), `treeWidth` and `sidePanelWidth` as fractions of window width, `miniplayerHeight` as a fraction of window height (optional) |
+| `session.json` | `tauri://close-requested` in `events/mainWindow.ts` | `readSession()` on the splash route | Validated with Zod (`utils/session.ts`): `location` (must start with `/movies`, `/actors`, `/studios`, `/tags` or `/play`), `view` (`grid` or `table`), `sort`, `actorsSort` (the actors table), `list` (side panel entries), `treeWidth` and `sidePanelWidth` as fractions of window width, `miniplayerHeight` as a fraction of window height (optional) |
 | `watch.json` | Settings window | `useWatchJson()` in the main layout | `[{ path, scanOnStart, profileId? }]`; entries without a `profileId` belong to the first profile |
 
 Every field in `SessionSchema` has a `.catch(default)`, so a corrupt or outdated `session.json` degrades to defaults instead of blocking startup. If you add a field, give it a default and a catch.
@@ -226,3 +226,4 @@ The editable cells (`TextCell`, `SelectCell`, `TagsCell`) share one piece of sta
 - The *Remember where you stopped* setting (`rememberPlaybackPosition`) is read each time, so it takes effect at once. Turned off, nothing is looked up, saved or deleted, and what is already saved is kept.
 - The miniplayer used to start with the `autoplay` attribute; it now starts itself on the first `canplay` of each video, so that it can go to the saved position first. It doesn't start again after the person seeks.
 - *Reset Playback Position* in the context menu deletes the position of the selected films.
+- *Clear* under *Settings → Playback* deletes every position in every profile (`clearAllProgress()`), then sends `progress-cleared` to the main window. That calls `forgetPlaybackMemory()`, so a paused film doesn't write its old position back, and reloads `progressByFilm`. A film that is still playing is saved again as it goes on.

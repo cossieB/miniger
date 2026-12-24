@@ -35,7 +35,7 @@ A profile is a separate library inside the same database. Miniger starts with on
 ## Opening and removing titles
 
 - **Double-click** a poster in the grid to open it. In *Settings → Playback* you can choose between the built-in player, the miniplayer, or your system's default player. In the table, a double-click edits a cell instead.
-- **Playback position:** a film carries on from where you stopped it when you play it again in the built-in player or the miniplayer. Right-click → *Reset Playback Position* starts it over, and *Settings → Playback* turns this off.
+- **Playback position:** a film carries on from where you stopped it when you play it again in the built-in player or the miniplayer. Right-click → *Reset Playback Position* starts it over, and *Settings → Playback* turns this off or clears all saved progress.
 - **Tab** and **Shift + Tab**, while editing a cell in a table, save it and edit the next or the previous editable cell.
 - **Delete** removes the selected titles from the database; the files stay on disk. **Shift + Delete** moves the files to the Recycle Bin and removes them from the database. Both ask first. (On a Mac, use fn + Backspace.)
 

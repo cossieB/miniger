@@ -1,6 +1,6 @@
 import { useAction, useSubmission } from "@solidjs/router"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { open } from "@tauri-apps/plugin-dialog"
+import { confirm, open } from "@tauri-apps/plugin-dialog"
 import { BaseDirectory, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs"
 import { FolderPlusIcon, LoaderCircleIcon, ScanSearchIcon, Trash2Icon } from "lucide-solid"
 import { createResource, createSignal, For, onCleanup, onMount, Show, type JSX } from "solid-js"
@@ -17,6 +17,7 @@ import {
 import { DEFAULT_SETTINGS, getSettings, setSetting, type Settings } from "~/repositories/settingsRepository"
 import { broadcastTheme } from "~/features/settings/theme"
 import { state } from "~/state"
+import { clearAllProgress } from "~/repositories/progressRepository"
 import type { StatusEvent } from "~/events/types"
 import { errorMessage } from "~/utils/errorMessage"
 import buttons from "~/components/Buttons.module.css"
@@ -101,6 +102,22 @@ export function Settings() {
     async function browseForPlayer() {
         const picked = await open({ multiple: false, directory: false })
         if (typeof picked === "string") await change("externalPlayer", picked)
+    }
+
+    async function clearWatchProgress() {
+        const confirmed = await confirm(
+            "Clear the watch progress of every video, in all profiles? This can't be undone.",
+            { title: "Clear watch progress", kind: "warning" }
+        )
+        if (!confirmed) return
+        try {
+            await clearAllProgress()
+            // lets the main window drop its copy; nothing to do if it isn't there
+            getCurrentWindow().emitTo("main", "progress-cleared").catch(() => { })
+            show({ kind: "saved", text: "Watch progress cleared" })
+        } catch (error) {
+            show({ kind: "error", text: "Couldn't clear watch progress: " + errorMessage(error) })
+        }
     }
 
     function showColumn(id: string, shown: boolean) {
@@ -297,6 +314,16 @@ export function Settings() {
                         >
                             <Toggle checked={prefs.rememberPlaybackPosition} onChange={checked => change("rememberPlaybackPosition", checked)} />
                         </Row>
+                        {/* not a Row: that is a label, and clicking its text would press the button */}
+                        <div class={styles.row}>
+                            <span class={styles.rowText}>
+                                <span class={styles.rowLabel}>Watch progress</span>
+                                <span class={styles.rowHint}>Forget where every video was stopped, in all profiles. Your videos aren't touched.</span>
+                            </span>
+                            <button type="button" class={buttons.action} onclick={clearWatchProgress}>
+                                <Trash2Icon size={16} /> Clear
+                            </button>
+                        </div>
                         <Row
                             label="Double-click a title"
                             hint="In the poster grid. In the table, a double-click edits a cell instead."

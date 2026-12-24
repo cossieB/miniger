@@ -49,3 +49,9 @@ export async function clearProgress(filmIds: number | number[]) {
     await db.deleteFrom("filmProgress").where("filmId", "in", ids).execute()
     for (const id of ids) setProgressByFilm(id, undefined)
 }
+
+/** Forgets where every film was stopped, in every profile. */
+export async function clearAllProgress() {
+    await db.deleteFrom("filmProgress").execute()
+    setProgressByFilm(reconcile({}))
+}

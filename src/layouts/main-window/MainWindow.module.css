@@ -20,14 +20,15 @@
         display: flex;
         padding-left: 1.25rem;
         background-color: var(--volt-700);
+        color: var(--bar-fg);
         z-index: 5;
 
         svg {
             height: 100%;
-            color: var(--paper-50);
+            color: var(--bar-fg);
 
             &:hover {
-                color: var(--paper-100);
+                color: var(--bar-fg-hover);
             }
         }
 
@@ -60,6 +61,7 @@
     .bottombar {
         width: 100%;
         background-color: var(--volt-700);
+        color: var(--bar-fg);
         padding-left: 1.25rem;
         display: flex;
         align-items: center;

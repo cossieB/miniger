@@ -27,7 +27,8 @@ export const commands = {
 	 */
 	openInDefaultPlayer: (files: FileInfo[], player: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_in_default_player", { files, player }, options),
 	/**
-	 * Moves a video file into another folder, keeping its name. Never overwrites.
+	 * Moves a video file into another folder, keeping its name. Never overwrites. A move to another
+	 * drive copies the file, then deletes the original.
 	 * 
 	 * This is deliberately narrow: the webview used to be allowed `rename` on every path of the disk,
 	 * so a compromised page could have moved any file anywhere. Now all it can do is relocate video files.

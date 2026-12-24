@@ -3,7 +3,7 @@ import { state, type PlaylistFile } from "~/state";
 import { preferences } from "~/state/preferences";
 import { commands } from "~/bindings";
 import { errorMessage } from "~/utils/errorMessage";
-import { createAsync, useAction, useBeforeLeave, useNavigate } from "@solidjs/router";
+import { createAsync, revalidate, useAction, useBeforeLeave, useNavigate } from "@solidjs/router";
 import { addFilesToDatabase, editFilm, moveFilmsToProfile, rateFilms } from "../api";
 import { useRemoveFilms } from "../hooks/useRemoveFilms";
 import { ProfileIcon } from "~/features/profiles/components/ProfileIcon";
@@ -14,7 +14,8 @@ import { ArrowRightLeftIcon, CameraIcon, DramaIcon, FilePlayIcon, FilesIcon, His
 import { open } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { BaseDirectory, join, sep } from "@tauri-apps/api/path";
-import { getFilmByPath } from "../api";
+import { getFilm, getFilmByPath, getFilms } from "../api";
+import { moveFilms } from "../utils/moveFilms";
 import { ContextMenu } from "~/components/context-menu/ContextMenu";
 import { clearProgress } from "~/repositories/progressRepository";
 
@@ -61,6 +62,43 @@ export default function MoviesContextMenu(props: P) {
     const moveAction = useAction(moveFilmsToProfile)
     const rateAction = useAction(rateFilms)
     const otherProfiles = () => state.profile.list.filter(p => p.profileId !== state.profile.activeId)
+
+    async function moveSelected() {
+        // like Rate: the side panel has no selection when you right-click a single item
+        const selected = props.getSelectedFilms()
+        const clicked = props.contextMenu.data
+        const films = selected.some(f => f.path === clicked.path) ? [...selected] : [{ ...clicked }]
+        try {
+            const dir = await open({ directory: true })
+            if (!dir) return
+            props.contextMenu.close()
+            const { moved, failures } = await moveFilms(films, {
+                destination: path => join(dir, path.slice(path.lastIndexOf(sep()) + 1)),
+                // the backend refuses to overwrite and only moves video files under the same name
+                moveFile: commands.moveFile,
+                onMoved: state.sidePanel.renamePath,
+                onProgress: (file, total) => state.status.progress(`Moving file ${file} of ${total}...`),
+                findFilmId: async path => (await getFilmByPath(path))?.filmId,
+                // nothing is reloaded until every file has been moved
+                updatePath: async (filmId, path) => !!await updateAction({ filmId, path }, [])
+            })
+            state.status.clear()
+            if (moved > 0) await revalidate([getFilms.key, getFilm.key, getFilmByPath.key])
+            const summary = `Moved ${moved} file${moved === 1 ? "" : "s"}`
+            if (failures.length === 0) {
+                if (moved > 0) state.status.info(summary)
+                return
+            }
+            state.status.error(`${summary}, ${failures.length} failed: ${failures[0]}`)
+            await writeTextFile("log.txt", failures.join("\n") + "\n", {
+                append: true,
+                baseDir: BaseDirectory.AppData
+            })
+        }
+        catch (error) {
+            state.status.error(errorMessage(error))
+        }
+    }
 
     useBeforeLeave((e) => {
         e.preventDefault();
@@ -287,38 +325,7 @@ export default function MoviesContextMenu(props: P) {
                 </Show>
                 <ContextMenu.Item
                     icon={<ScissorsIcon />}
-                    onClick={async () => {
-                        try {
-                            const dir = await open({ directory: true })
-                            if (!dir) return;
-                            const oldPath = props.contextMenu.data.path
-                            const segment = oldPath.slice(oldPath.lastIndexOf(sep()) + 1)
-                            const newPath = await join(dir, segment);
-                            if (oldPath == newPath) return;
-                            // the backend refuses to overwrite and only moves video files under the same name
-                            await commands.moveFile(oldPath, newPath)
-                            if (props.contextMenu.data.filmId) {
-                                const updated = await updateAction({
-                                    filmId: props.contextMenu.data.filmId,
-                                    path: newPath
-                                })
-                                if (!updated) {
-                                    // editFilm swallows its own errors; keep disk and database in agreement
-                                    await commands.moveFile(newPath, oldPath)
-                                    state.status.error("Could not update the database, so the file was not moved.")
-                                    return
-                                }
-                            }
-                            props.contextMenu.close()
-                        }
-                        catch (error) {
-                            state.status.error(errorMessage(error))
-                            writeTextFile("log.txt", errorMessage(error) + "\n", {
-                                append: true,
-                                baseDir: BaseDirectory.AppData
-                            })
-                        }
-                    }}
+                    onClick={moveSelected}
                 >
                     Move
                 </ContextMenu.Item>

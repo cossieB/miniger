@@ -17,6 +17,7 @@ import { DramaIcon, FilmIcon, PencilIcon, SearchCodeIcon, TrashIcon } from "luci
 import { state } from "~/state";
 import { useContextMenu } from "~/hooks/useContextMenu";
 import { commands } from "~/bindings";
+import { actorsSort, setActorsSort } from "../sort";
 
 export function ActorsTable() {
     let ref!: HTMLDivElement
@@ -42,8 +43,12 @@ export function ActorsTable() {
         state: {
             get rowSelection() {
                 return rowSelection()
+            },
+            get sorting() {
+                return actorsSort()
             }
         },
+        onSortingChange: setActorsSort,
         onRowSelectionChange: setRowSelection,
         meta: {
             updateActor

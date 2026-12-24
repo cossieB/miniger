@@ -12,9 +12,11 @@ import { activeView } from "~/layouts/main-window/top-bar/ViewToggle";
 import type { SessionJSON } from "~/utils/session";
 import type { StatusEvent } from "~/events/types";
 import { movieGridSort } from "~/features/movies/contexts/MovieDataContext";
+import { actorsSort } from "~/features/actors/sort";
+import { loadProgress } from "~/repositories/progressRepository";
 import { getSettings } from "~/repositories/settingsRepository";
 import { applySettings } from "~/state/preferences";
-import { flushPlaybackMemory } from "~/features/media/hooks/usePlaybackMemory";
+import { forgetPlaybackMemory, flushPlaybackMemory } from "~/features/media/hooks/usePlaybackMemory";
 
 getAllWindows().then(windows => {
     const mainWindow = windows.find(w => w.label === "main")!
@@ -39,6 +41,7 @@ getAllWindows().then(windows => {
                 location: window.location.pathname + window.location.search,
                 view: activeView(),
                 sort: movieGridSort(),
+                actorsSort: actorsSort() as SessionJSON["actorsSort"],
                 list: unwrap(state.sidePanel.list).map(file => {
                     const {title, path} = file;
                     return {title, path}
@@ -61,6 +64,13 @@ getAllWindows().then(windows => {
     // the settings window changed something that should apply straight away
     mainWindow.listen("settings-changed", async () => {
         applySettings(await getSettings())
+    })
+
+    // the settings window deleted every saved position
+    mainWindow.listen("progress-cleared", async () => {
+        // first, so a paused film can't write its old position back
+        forgetPlaybackMemory()
+        await loadProgress()
     })
 
     mainWindow.listen("update-films", async () => {

@@ -109,6 +109,10 @@ const [sidePanel, setSidepanel] = createStore({
             rowId: x.rowId ?? createUniqueId()
         })))
     },
+    /** Points every entry for a file that has been moved at where it is now. */
+    renamePath: (from: string, to: string) => {
+        setSidepanel('list', file => file.path === from, { path: to, cantPlay: false })
+    },
     setLastDraggedOver: (i: number) => {
         const last = sidePanel.lastDraggedOver;
         if (last > -1 && last < sidePanel.list.length)

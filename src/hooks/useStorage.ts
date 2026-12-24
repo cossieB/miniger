@@ -15,6 +15,7 @@ import { initBackup } from "~/repositories/backupDb"
 import { state } from "~/state"
 import { setMovieGridSort } from "~/features/movies/contexts/MovieDataContext"
 import { loadProfiles } from "~/features/profiles/api"
+import { setActorsSort } from "~/features/actors/sort"
 
 export async function readSession() {
     const navigate = useNavigate()
@@ -44,6 +45,7 @@ export async function readSession() {
         if (preferences.restoreSession) {
             redirect = session.location
             setMovieGridSort(session.sort)
+            setActorsSort(session.actorsSort)
             setActiveView(session.view)
             state.sidePanel.setFiles(session.list)
         }

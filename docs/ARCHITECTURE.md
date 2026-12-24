@@ -54,7 +54,7 @@ Consequences you need to keep in mind:
 
 1. `main.rs` builds the Tauri app: registers plugins, runs `setup::create_dirs`, builds the native menu, and stores the shared state objects `ProcessingLock` and `ThumbHashCache`.
 2. The main window opens at `/splash`. The `Splash` component calls `readSession()`.
-3. `readSession()` loads profiles (and creates the default "Movies" profile if none exist), reads the settings, reads `session.json`, runs the database backup (as often as the settings say), restores the panel sizes and, unless the *restore session* setting is off, the sort order, view mode and side panel contents, then navigates to the last visited location (default `/`).
+3. `readSession()` loads profiles (and creates the default "Movies" profile if none exist), reads the settings, reads `session.json`, runs the database backup (as often as the settings say), restores the panel sizes and, unless the *restore session* setting is off, the movie and actor sort orders, view mode and side panel contents, then navigates to the last visited location (default `/`).
 4. The main layout mounts and calls `useWatchJson()`, which waits one second, then scans every folder in `watch.json` that has `scanOnStart` set and adds new files to the database. Newly added files immediately go through `ffprobe`.
 5. On close, the `tauri://close-requested` listener writes `session.json` and then destroys the window.
 
@@ -150,7 +150,7 @@ Everything the app creates lives in the Tauri app data directory. The bundle ide
 | `images/posters/<filmId>.webp` | TMDB tagging | Movie poster |
 | `images/actors/<actorId>.webp` | Actor form / TMDB | Actor photo |
 | `watch.json` | Settings window | Watched folders: `[{ path, scanOnStart, profileId }]` |
-| `session.json` | `main` on close | Last location, view, sort, side panel, panel widths, miniplayer height |
+| `session.json` | `main` on close | Last location, view, movie and actor sort, side panel, panel widths, miniplayer height |
 | `log.txt` | Rust `logger()` and the frontend (the `Move` action in the context menu) | Error log, one entry per line. Written only when a secondary window fails to open or moving a file fails |
 
 Images are named after the **row id** and are deleted together with their row (`utils/deleteImages.ts`). SQLite may reuse ids after a delete, which is why a stale image must never be left behind.

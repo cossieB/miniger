@@ -75,7 +75,7 @@ All commands are registered in `main.rs` in `tauri::generate_handler![...]`. A c
 |---|---|---|---|
 | `load_directory` | `path: string`, `maxDepth?: number`, `ignore?: string[]` | `{title, path}[]` | Recursive scan for files whose extension is in `EXTENSIONS` (case-insensitive). Goes at most `maxDepth` folders below the chosen one (default 3, capped at 10). Files and folders whose whole name matches an `ignore` pattern are skipped; patterns are case-insensitive, `*` matches any text and `?` one character. The chosen folder must be readable (error otherwise); unreadable subfolders are skipped silently. `title` is the file name without extension. |
 | `get_inaccessible` | `playlist: {title, filmId, path}[]` | same shape, only missing files | Used by the Inaccessible page. |
-| `move_file` | `src, dest: string` | `void` | Moves a video to another folder. Refuses: non-video extensions, relative paths, a changed file name, a missing source, a missing destination folder, source equal to destination, and **any existing destination** (never overwrites). Uses `fs::rename`, so it does not work across volumes. |
+| `move_file` | `src, dest: string` | `void` | Moves a video to another folder. Refuses: non-video extensions, relative paths, a changed file name, a missing source, a missing destination folder, source equal to destination, and **any existing destination** (never overwrites). Uses `fs::rename`. To another volume, it copies to a temporary `.miniger-part` file, syncs it, renames it into place and only then deletes the source. |
 | `recycle` | `paths: string[]` | `string[]` | Sends files to the OS trash. Returns only the paths that were actually trashed, so the UI forgets only those. |
 | `open_explorer` | `path: string` | `void` | Windows: `explorer /select,`. macOS: `open -R`. Linux: `xdg-open <path>` (opens the path itself; it cannot highlight a file). |
 | `echo` | `string` | `void` | Debug helper that prints to stdout. |
@@ -208,7 +208,7 @@ Run `cargo test` inside `src-tauri/` (and inside `src-tauri/playzer/` for the li
 - `load_directory.rs`: extension filter, depth limit (default and chosen), ignore patterns and wildcard matching, unreadable subfolders (Unix only)
 - `convert.rs`: the ffmpeg arguments built from the transcode options, and the values that are refused
 - `external_player.rs`: the command built for a chosen player, a player that is missing or isn't a program
-- `move_file.rs`: all the refusal rules and the no-overwrite guarantee
+- `move_file.rs`: all the refusal rules, the no-overwrite guarantee and the copy used between volumes
 - `duplicates.rs`: hashing and grouping with synthetic images
 - `status.rs`: the JSON shape of status events
 - `playzer/tests/readers.rs`: playlist parsing

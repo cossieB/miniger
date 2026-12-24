@@ -46,6 +46,14 @@ describe("side panel selections", () => {
         expect(titles().at(-1)).toBe("end")
     })
 
+    it("follows a moved file in every entry that lists it", () => {
+        sidePanel.push([{ title: "again", path: "/v/1.mp4" }])
+        sidePanel.markDirty("r1")
+        sidePanel.renamePath("/v/1.mp4", "/w/1.mp4")
+        expect(sidePanel.list.filter(f => f.path === "/w/1.mp4").map(f => f.title)).toEqual(["t1", "again"])
+        expect(sidePanel.list.some(f => f.path === "/v/1.mp4" || f.cantPlay)).toBe(false)
+    })
+
     it("markDirty ignores unknown rows", () => {
         sidePanel.markDirty("nope")
         expect(sidePanel.list.some(f => f.cantPlay)).toBe(false)

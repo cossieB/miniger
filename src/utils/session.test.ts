@@ -18,4 +18,11 @@ describe("session", () => {
             expect(session.view).toBe("table")
         }
     })
+
+    it("keeps the actors table's sort, and drops one it doesn't recognise", () => {
+        const actorsSort = [{ id: "appearances", desc: true }]
+        expect(SessionSchema.parse({ actorsSort }).actorsSort).toEqual(actorsSort)
+        expect(SessionSchema.parse({}).actorsSort).toEqual([])
+        expect(SessionSchema.parse({ actorsSort: [{ id: "height" }] }).actorsSort).toEqual([])
+    })
 })

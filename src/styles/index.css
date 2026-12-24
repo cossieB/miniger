@@ -72,6 +72,10 @@
         --danger-border: color-mix(in oklch, var(--danger-500) 45%, var(--char-700));
 
         --tag-bg: color-mix(in oklch, var(--smoke-400) 80%, black 50%);
+
+        /* text and icons on the top and bottom bars, which are filled with the accent */
+        --bar-fg: var(--paper-50);
+        --bar-fg-hover: var(--paper-100);
     }
 
     /* ---------- themes (the default, volt, is the values above) ---------- */
@@ -106,6 +110,10 @@
         --danger-400: oklch(from var(--danger-500) calc(l - 0.05) c h);
 
         --tag-bg: var(--char-600);
+
+        /* the bars stay dark green here, so what is on them has to stay light */
+        --bar-fg: var(--char-950);
+        --bar-fg-hover: var(--char-700);
     }
 
     :root[data-theme="daylight"] .dark-stage {

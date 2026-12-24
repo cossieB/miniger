@@ -6,11 +6,16 @@ import { formatTime, progressAction, resumeAt, SAVE_EVERY_MS } from "../utils/re
 
 type Position = { filmId: number, position: number, duration: number }
 
-const active = new Set<{ flush: () => Promise<void> }>()
+const active = new Set<{ flush: () => Promise<void>, forget: () => void }>()
 
 /** Saves where every film that is playing has got to. For when the window is about to close. */
 export function flushPlaybackMemory() {
     return Promise.all([...active].map(memory => memory.flush()))
+}
+
+/** Drops the positions held for the films that are playing. For when the saved ones have been cleared. */
+export function forgetPlaybackMemory() {
+    active.forEach(memory => memory.forget())
 }
 
 /**
@@ -118,6 +123,12 @@ export function createPlaybackMemory(filmId: () => number | undefined) {
         onEnded,
         onPlaying,
         flush: () => persist(known),
+        forget: () => {
+            known = undefined
+            saved = undefined
+            // a film that is still playing is followed again, after the usual wait
+            lastWrite = Date.now()
+        },
     }
     active.add(memory)
     onCleanup(() => {

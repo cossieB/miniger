@@ -5,6 +5,11 @@ const SortCriterionSchema = z.array(z.object({
     desc: z.boolean().default(false)
 })).default([]).catch([])
 
+const ActorsSortSchema = z.array(z.object({
+    id: z.enum(["name", "gender", "dob", "nationality", "image", "appearances", "createdAt"]),
+    desc: z.boolean().default(false)
+})).default([]).catch([])
+
 export const SessionSchema = z.object({
     list: z.array(z.object({
         path: z.string(),
@@ -16,7 +21,8 @@ export const SessionSchema = z.object({
     miniplayerHeight: z.number().min(0.05).max(0.9).optional().catch(undefined),
     location: z.string().regex(/^\/(movies|actors|studios|tags|play)/i).default("/").catch("/"),
     view: z.enum(["grid", "table"]).default("grid").catch("grid"),
-    sort: SortCriterionSchema
+    sort: SortCriterionSchema,
+    actorsSort: ActorsSortSchema
 })
 
 export type SessionJSON = z.infer<typeof SessionSchema>

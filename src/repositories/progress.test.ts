@@ -4,7 +4,7 @@ import { createTestDb } from "~/test/sqliteTestDb";
 const test = createTestDb()
 vi.mock("~/kysely/database", () => ({ db: test.db }))
 
-const { clearProgress, findInProgress, getProgress, loadProgress, saveProgress } = await import("./progressRepository")
+const { clearAllProgress, clearProgress, findInProgress, getProgress, loadProgress, saveProgress } = await import("./progressRepository")
 const { progressByFilm } = await import("~/state/progress")
 const { sqlite } = test
 
@@ -85,6 +85,16 @@ describe("playback progress", () => {
         await clearProgress([2, 3])
         expect(await getProgress(2)).toBeUndefined()
         expect(await getProgress(3)).toBeUndefined()
+    })
+
+    it("forgets every film at once, in every profile", async () => {
+        await saveProgress(1, 100, 7200)
+        await saveProgress(2, 200, 7200)
+        await clearAllProgress()
+        expect(await getProgress(1)).toBeUndefined()
+        expect(await getProgress(2)).toBeUndefined()
+        expect(progressByFilm[1]).toBeUndefined()
+        expect(progressByFilm[2]).toBeUndefined()
     })
 
     it("does nothing when told to forget no one", async () => {
